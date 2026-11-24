@@ -18,6 +18,8 @@ const currentLanguage = languageNav.find((option) => option.locale === currentLo
 // there is nothing to switch to.
 const showLanguageSwitch = languageNav.length > 1;
 const resolveHeaderHref = (href: string) => (href.startsWith("#") && href.length > 1 ? `${content.path}${href}` : href);
+// Optional small tag next to a nav item (e.g. "New"); sites whose nav links have no badge are unaffected.
+const navBadge = (link: { badge?: string }) => link.badge;
 ---
 
 <header>
@@ -26,7 +28,19 @@ const resolveHeaderHref = (href: string) => (href.startsWith("#") && href.length
       <img src={logo} alt={content.footer.brandAlt} height="28" />
     </a>
     <nav class="nav">
-      {content.header.nav.map((link) => <a href={resolveHeaderHref(link.href)} class="nav-link">{link.label}</a>)}
+      {
+        content.header.nav.map((link) => (
+          <a href={resolveHeaderHref(link.href)} class="nav-link">
+            {navBadge(link) ? (
+              <span class="nav-link-tagged">
+                {link.label} <span class="nav-badge">{navBadge(link)}</span>
+              </span>
+            ) : (
+              link.label
+            )}
+          </a>
+        ))
+      }
     </nav>
     <div class="header-end">
       <div class="header-right">
@@ -112,7 +126,19 @@ const resolveHeaderHref = (href: string) => (href.startsWith("#") && href.length
        pinned to the bottom. -->
   <nav class="mobile-nav" id="mobileNav">
     <div class="mobile-nav-links">
-      {content.header.nav.map((link) => <a href={resolveHeaderHref(link.href)} class="nav-link">{link.label}</a>)}
+      {
+        content.header.nav.map((link) => (
+          <a href={resolveHeaderHref(link.href)} class="nav-link">
+            {navBadge(link) ? (
+              <span class="nav-link-tagged">
+                {link.label} <span class="nav-badge">{navBadge(link)}</span>
+              </span>
+            ) : (
+              link.label
+            )}
+          </a>
+        ))
+      }
     </div>
     <div class="mobile-nav-theme">
       <ThemeToggle />
