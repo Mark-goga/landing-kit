@@ -91,7 +91,7 @@ export type BrandTokens = {
   footerLogoPath?: string;
   twitterSite?: string;
   twitterCreator?: string;
-  /** Directory badges (Fazier, ...) shown at the very bottom of the footer. */
+  /** Directory badges (Fazier, ...) shown at the bottom of the footer, on the home page ("/") only. */
   footerBadges?: readonly FooterBadge[];
 };
 
