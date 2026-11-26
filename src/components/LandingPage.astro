@@ -35,7 +35,7 @@ const pageRoutePath = routePath ?? content.path;
     <Faq content={content} />
     <Cta content={content} routePath={pageRoutePath} storeLinks={storeLinks} />
   </main>
-  <Footer content={content} routePath={pageRoutePath} />
+  <Footer content={content} routePath={pageRoutePath} showBadges={pageRoutePath === "/"} />
   <LeadModal content={content} routePath={pageRoutePath} storeLinks={storeLinks} />
 </LandingLayout>
 

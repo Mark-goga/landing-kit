@@ -13,14 +13,17 @@ type FooterExtras = {
 interface Props {
   content: LandingContent;
   routePath: string;
+  // Directory badges are outbound links; only the home page carries them, so
+  // blog, legal and locale pages do not repeat them site-wide.
+  showBadges?: boolean;
 }
 
-const { content, routePath } = Astro.props;
+const { content, routePath, showBadges = false } = Astro.props;
 const logo = pageAssetUrl(routePath, brandTokens.footerLogoPath ?? "assets/LOGOFLUXOBlack.png");
 const { tagline, stores = [] } = content.footer as LandingContent["footer"] & FooterExtras;
 const tiktok = pageAssetUrl(routePath, "assets/TiktokLogo.svg");
 const linkedin = pageAssetUrl(routePath, "assets/basil_linkedin-outline.svg");
-const footerBadges = brandTokens.footerBadges ?? [];
+const footerBadges = showBadges ? (brandTokens.footerBadges ?? []) : [];
 const resolveFooterHref = (href: string) => (href.startsWith("#") && href.length > 1 ? `${content.path}${href}` : href);
 ---
 
