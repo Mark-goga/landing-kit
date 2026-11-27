@@ -5,7 +5,9 @@ import {
   CAMPAIGN_STORAGE_KEY,
   campaignFromSearch,
   campaignFromStorage,
+  WEB_APP_LINK_SELECTOR,
   withStoreCampaign,
+  withWebAppCampaign,
 } from "./store-attribution.ts";
 
 const APP_STORE = "https://apps.apple.com/app/fluxo-learn-remember/id6825772359";
@@ -23,12 +25,19 @@ const memoryStorage = (initial = {}) => {
   };
 };
 
-const page = (hrefs) => {
+const WEB_APP = "https://app.fluxo.today/";
+
+// `webAppHrefs` stand for the links marked `data-web-app-link`, whatever their host.
+const page = (hrefs, webAppHrefs = []) => {
   const anchors = hrefs.map((href) => ({ href }));
+  const webAppAnchors = webAppHrefs.map((href) => ({ href }));
   return {
     anchors,
-    querySelectorAll: () =>
-      anchors.filter((anchor) => /apps\.apple\.com|play\.google\.com/.test(anchor.href)),
+    webAppAnchors,
+    querySelectorAll: (selector) =>
+      selector === WEB_APP_LINK_SELECTOR
+        ? webAppAnchors
+        : anchors.filter((anchor) => /apps\.apple\.com|play\.google\.com/.test(anchor.href)),
   };
 };
 
@@ -83,6 +92,27 @@ describe("withStoreCampaign", () => {
   });
 });
 
+describe("withWebAppCampaign", () => {
+  it("puts the campaign on the web app link as plain UTM parameters", () => {
+    const url = new URL(withWebAppCampaign(`${WEB_APP}onboarding/sign-in?lang=uk`, CAMPAIGN));
+    assert.equal(url.pathname, "/onboarding/sign-in");
+    assert.deepEqual(Object.fromEntries(url.searchParams), {
+      lang: "uk",
+      utm_source: "x",
+      utm_medium: "social",
+      utm_campaign: "x-1117-intro",
+    });
+  });
+
+  it("drops an older medium when the campaign has none, and leaves a non-URL alone", () => {
+    const url = new URL(
+      withWebAppCampaign(`${WEB_APP}?utm_medium=old`, { source: "x", medium: null, campaign: "c1" }),
+    );
+    assert.equal(url.searchParams.has("utm_medium"), false);
+    assert.equal(withWebAppCampaign("not a url", CAMPAIGN), "not a url");
+  });
+});
+
 describe("applyStoreAttribution", () => {
   it("rewrites the store buttons and remembers the campaign for the visit", () => {
     const storage = memoryStorage();
@@ -98,6 +128,17 @@ describe("applyStoreAttribution", () => {
     assert.match(doc.anchors[1].href, /referrer=/);
     assert.equal(doc.anchors[2].href, "https://fluxo.today/");
     assert.equal(storage.values.get(CAMPAIGN_STORAGE_KEY), JSON.stringify(CAMPAIGN));
+  });
+
+  it("rewrites the web app links too", () => {
+    const doc = page([], [WEB_APP]);
+
+    applyStoreAttribution(
+      { location: { search: "?utm_source=x&utm_campaign=c1" }, sessionStorage: memoryStorage() },
+      doc,
+    );
+
+    assert.equal(doc.webAppAnchors[0].href, `${WEB_APP}?utm_source=x&utm_campaign=c1`);
   });
 
   it("uses the campaign of the visit on a later page without one in the URL", () => {

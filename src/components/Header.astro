@@ -18,6 +18,9 @@ const currentLanguage = languageNav.find((option) => option.locale === currentLo
 // there is nothing to switch to.
 const showLanguageSwitch = languageNav.length > 1;
 const resolveHeaderHref = (href: string) => (href.startsWith("#") && href.length > 1 ? `${content.path}${href}` : href);
+// Optional: a landing with a web app sets `header.signIn` (an Action pointing at its sign-in
+// screen) to show "Log in" next to the CTA and in the mobile menu.
+const signIn = content.header.signIn;
 ---
 
 <header>
@@ -65,6 +68,11 @@ const resolveHeaderHref = (href: string) => (href.startsWith("#") && href.length
           </div>
         )}
         <ThemeToggle />
+        {signIn && (
+          <a href={signIn.href} class="header-login" data-web-app-link data-clarity-event={signIn.clarityEvent}>
+            {signIn.label}
+          </a>
+        )}
         <button
           type="button"
           class="btn-secondary"
@@ -113,6 +121,11 @@ const resolveHeaderHref = (href: string) => (href.startsWith("#") && href.length
   <nav class="mobile-nav" id="mobileNav">
     <div class="mobile-nav-links">
       {content.header.nav.map((link) => <a href={resolveHeaderHref(link.href)} class="nav-link">{link.label}</a>)}
+      {signIn && (
+        <a href={signIn.href} class="nav-link" data-web-app-link data-clarity-event={signIn.clarityEvent}>
+          {signIn.label}
+        </a>
+      )}
     </div>
     <div class="mobile-nav-theme">
       <ThemeToggle />

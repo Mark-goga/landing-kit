@@ -4,7 +4,8 @@
 // not only on the landing page. Render once per page.
 //
 // Mode is decided by `storeLinks` (see Modal.astro): when both store URLs are set, mobile
-// visitors are redirected straight to the matching store and desktop sees store buttons.
+// visitors are redirected straight to the matching store and desktop sees store buttons,
+// or goes straight to the web app when `storeLinks.webApp` is set.
 // When storeLinks is absent/empty (app not launched yet), it falls back to the original
 // email lead-capture form posted to the leads API.
 import Modal from "./Modal.astro";
@@ -14,7 +15,7 @@ import type { LandingContent } from "@site/data/locales";
 interface Props {
   content: LandingContent;
   routePath: string;
-  storeLinks?: { appStore: string; googlePlay: string };
+  storeLinks?: { appStore: string; googlePlay: string; webApp?: string };
 }
 
 const { content, routePath, storeLinks } = Astro.props;
@@ -111,16 +112,20 @@ const { content, routePath, storeLinks } = Astro.props;
       return url;
     };
 
+    // The web app link only exists in the DOM when storeLinks.webApp is set.
+    const getWebAppUrl = () => modal?.querySelector("[data-modal-web-app]")?.href || "";
+
     // Wire up all data-modal-open triggers: on mobile with store links available, redirect
-    // straight to the store; otherwise open the modal (store buttons or the lead form).
+    // straight to the store; on desktop with a web app, open it; otherwise open the modal
+    // (store buttons or the lead form).
     document.querySelectorAll("[data-modal-open]").forEach((trigger) => {
       trigger.addEventListener("click", (e) => {
         e.preventDefault();
         const from = trigger.getAttribute("data-from");
         const platform = detectPlatform();
-        const url = platform !== "desktop" ? getStoreUrl(platform) : "";
+        const url = platform !== "desktop" ? getStoreUrl(platform) : getWebAppUrl();
         if (url) {
-          track("store_redirect", { from, platform });
+          track(platform === "desktop" ? "web_app_redirect" : "store_redirect", { from, platform });
           window.location.href = url;
         } else {
           openModal(from);

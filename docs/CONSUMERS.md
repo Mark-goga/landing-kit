@@ -76,6 +76,19 @@ See `src/config/site.ts` in the kit for defaults and full list.
 
 Additional visual tweaks: layer CSS variables in consumer stylesheet, do not fork kit CSS.
 
+## Optional: web app and Smart App Banner
+
+A landing whose product also runs in the browser opts in with three settings. Leave
+them out and nothing changes.
+
+| Setting | Where | Effect |
+|---|---|---|
+| `storeLinks.webApp` | `src/config/stores.ts` | Desktop "Get started" opens this URL (the web app's sign-up) instead of the store popup. Mobile still goes to the store. |
+| `header.signIn` (`{ label, href, clarityEvent }`) | `src/data/locales.ts`, per locale | "Log in" link next to the header CTA (style `.header-login` in the consumer stylesheet) and in the mobile menu. Add `signIn?: Action` to the consumer's `header` type. |
+| `appStoreId` | `src/config/brand.ts` | `<meta name="apple-itunes-app">` on every page: iOS Safari shows its install banner. |
+
+Both web app links get the visit's `/go` campaign as `utm_*` parameters (`lib/store-attribution.ts`).
+
 ## Updating to a newer kit revision
 
 ```bash
