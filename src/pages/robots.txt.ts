@@ -22,13 +22,9 @@ export function GET() {
   const body = `# Default: open to all crawlers.
 User-agent: *
 Allow: /
-# Noise sinks — utm / tracking / one-off flows.
+# One-off flows. Tracking parameters (utm_, ref=, gclid=) stay crawlable: backlinks
+# carry them, and Google must reach the page to follow its canonical to the clean URL.
 Disallow: /unsubscribe/
-Disallow: /*?*utm_
-Disallow: /*?*fbclid=
-Disallow: /*?*gclid=
-Disallow: /*?*from=
-Disallow: /*?*ref=
 
 # AI crawlers — explicitly welcomed.
 ${aiBlock}
