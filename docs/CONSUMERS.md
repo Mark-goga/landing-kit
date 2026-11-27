@@ -89,6 +89,24 @@ them out and nothing changes.
 
 Both web app links get the visit's `/go` campaign as `utm_*` parameters (`lib/store-attribution.ts`).
 
+## Optional: Download page
+
+`components/DownloadPage.astro` renders `/download/` (and `/<locale>/download/`): a card per
+platform, a section per platform, features, an FAQ, and `MobileApplication` /
+`WebApplication` / `FAQPage` structured data. To opt in:
+
+1. `src/data/download.ts` exports `downloadApp: DownloadApp` (name, schema.org category,
+   `links` per platform, optional `iosMinVersion`) and `downloadContent: Record<LocaleKey, DownloadContent>`
+   (types in `lib/download.ts`). A platform with no link is not shown, so a mobile-only
+   app leaves out `web`.
+2. One stub per locale: `src/pages/download.astro`, `src/pages/<locale>/download.astro`:
+   `<DownloadPage locale="uk" storeLinks={storeLinks} />`.
+3. Add `downloadSitemapUrls()` from `lib/download.ts` to the site's sitemap and link the
+   page from the footer.
+
+Keep the facts in the copy (OS version, devices, languages, price) in step with the store
+listings. The accent can be retinted with `--download-accent` / `--download-accent-dark`.
+
 ## Updating to a newer kit revision
 
 ```bash
