@@ -91,6 +91,8 @@ export type BrandTokens = {
   footerLogoPath?: string;
   twitterSite?: string;
   twitterCreator?: string;
+  /** Numeric App Store id ("6825772359"); renders the iOS Safari Smart App Banner on every page. */
+  appStoreId?: string;
   /** Directory badges (Fazier, ...) shown at the bottom of the footer, on the home page ("/") only. */
   footerBadges?: readonly FooterBadge[];
 };
