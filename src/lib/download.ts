@@ -22,17 +22,12 @@ export type DownloadApp = {
 };
 
 export type DownloadPlatformContent = {
-  /** Card title ("iPhone"). */
+  /** Card title ("iPhone & iPad"). */
   name: string;
-  /** One line under the card title. */
+  /** One line under the card title: requirements or price ("For iPhone and iPad with iOS 16.4 or later."). */
   desc: string;
   /** Button label ("Download on the App Store"). */
   cta: string;
-  /** H2 of the platform's section below the cards ("Fluxo for iPhone and iPad"). */
-  heading: string;
-  body: string;
-  /** Short facts listed under the section text (requirements, price). */
-  facts: string[];
 };
 
 export type DownloadContent = {
@@ -45,8 +40,6 @@ export type DownloadContent = {
   /** Badge on the card that matches the visitor's device. */
   yourDevice: string;
   platforms: Partial<Record<DownloadPlatform, DownloadPlatformContent>>;
-  featuresTitle: string;
-  features: { title: string; desc: string }[];
   faqTitle: string;
   faq: { question: string; answer: string }[];
 };

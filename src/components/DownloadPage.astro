@@ -1,7 +1,8 @@
 ---
-// Shared Download page: one card per platform the landing ships (`downloadApp.links`),
-// then a section per platform, the features and an FAQ, with MobileApplication /
-// WebApplication and FAQPage structured data. Copy lives in `@site/data/download.ts`.
+// Shared Download page, kept short like the download pages of Notion, Todoist and
+// TickTick: one card per platform the landing ships (`downloadApp.links`) and a short
+// FAQ, with MobileApplication / WebApplication and FAQPage structured data. Features
+// belong on the home page, not here. Copy lives in `@site/data/download.ts`.
 import PageLayout from "../layouts/PageLayout.astro";
 import Header from "./Header.astro";
 import Footer from "./Footer.astro";
@@ -126,7 +127,7 @@ const jsonLd = {
                   </svg>
                 )}
               </span>
-              <p class="download-name">{platform.copy.name}</p>
+              <h2 class="download-name">{platform.copy.name}</h2>
               <p class="download-desc">{platform.copy.desc}</p>
               <a
                 class="download-cta"
@@ -140,34 +141,6 @@ const jsonLd = {
           ))
         }
       </ul>
-
-      <div class="download-platforms">
-        {
-          platforms.map((platform) => (
-            <section class="download-section" id={platform.key}>
-              <h2 class="download-h2">{platform.copy.heading}</h2>
-              <p class="download-text">{platform.copy.body}</p>
-              <ul class="download-facts">
-                {platform.copy.facts.map((fact) => <li>{fact}</li>)}
-              </ul>
-            </section>
-          ))
-        }
-      </div>
-
-      <section class="download-block">
-        <h2 class="download-h2">{t.featuresTitle}</h2>
-        <ul class="download-features" role="list">
-          {
-            t.features.map((feature) => (
-              <li class="download-feature">
-                <h3 class="download-h3">{feature.title}</h3>
-                <p class="download-text">{feature.desc}</p>
-              </li>
-            ))
-          }
-        </ul>
-      </section>
 
       <section class="download-block">
         <h2 class="download-h2">{t.faqTitle}</h2>
@@ -371,19 +344,11 @@ const jsonLd = {
     background: var(--accent-hover);
   }
 
-  /* Reading sections: one column of text, divided by hairlines. */
-  .download-platforms,
+
   .download-block {
     max-width: 760px;
-  }
-
-  .download-platforms {
     margin-top: 96px;
-  }
-
-  .download-section,
-  .download-block {
-    padding: 40px 0;
+    padding-top: 40px;
     border-top: 1px solid var(--divider);
   }
 
@@ -407,39 +372,6 @@ const jsonLd = {
     margin: 12px 0 0;
     font-size: 16px;
     line-height: 1.6;
-  }
-
-  .download-facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 20px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .download-facts li {
-    padding: 6px 12px;
-    border-radius: 999px;
-    background: var(--card-bg);
-    outline: 1px solid var(--card-outline);
-    outline-offset: -1px;
-    color: var(--text);
-    font-size: 14px;
-    line-height: 1.4;
-  }
-
-  .download-features {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 40px;
-    margin: 28px 0 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .download-features .download-text {
-    margin-top: 6px;
   }
 
   .download-faq {
@@ -481,17 +413,12 @@ const jsonLd = {
       padding: 24px;
     }
 
-    .download-platforms {
+    .download-block {
       margin-top: 64px;
     }
 
     .download-h2 {
       font-size: 24px;
-    }
-
-    .download-features {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
     }
   }
 

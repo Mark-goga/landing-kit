@@ -92,8 +92,9 @@ Both web app links get the visit's `/go` campaign as `utm_*` parameters (`lib/st
 ## Optional: Download page
 
 `components/DownloadPage.astro` renders `/download/` (and `/<locale>/download/`): a card per
-platform, a section per platform, features, an FAQ, and `MobileApplication` /
-`WebApplication` / `FAQPage` structured data. To opt in:
+platform, a short FAQ, and `MobileApplication` / `WebApplication` / `FAQPage` structured
+data. Keep it short: features belong on the home page, and repeating them here makes the
+two pages compete for the same searches. To opt in:
 
 1. `src/data/download.ts` exports `downloadApp: DownloadApp` (name, schema.org category,
    `links` per platform, optional `iosMinVersion`) and `downloadContent: Record<LocaleKey, DownloadContent>`
