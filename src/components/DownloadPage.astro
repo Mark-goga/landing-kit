@@ -1,0 +1,503 @@
+---
+// Shared Download page: one card per platform the landing ships (`downloadApp.links`),
+// then a section per platform, the features and an FAQ, with MobileApplication /
+// WebApplication and FAQPage structured data. Copy lives in `@site/data/download.ts`.
+import PageLayout from "../layouts/PageLayout.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import LeadModal from "./LeadModal.astro";
+import Breadcrumb, { type BreadcrumbItem } from "./Breadcrumb.astro";
+import { absoluteUrl, pageAssetUrl, siteConfig, supportedLocales, type LocaleKey } from "../config/site";
+import { DOWNLOAD_PLATFORMS, downloadPath, type DownloadPlatform } from "../lib/download";
+import { landingContent, localeMeta, type LanguageOption } from "@site/data/locales";
+import { downloadApp, downloadContent } from "@site/data/download";
+
+interface Props {
+  locale: LocaleKey;
+  storeLinks?: { appStore: string; googlePlay: string; webApp?: string };
+}
+
+const { locale, storeLinks } = Astro.props;
+const content = landingContent[locale];
+const t = downloadContent[locale];
+const DOWNLOAD_PATH = downloadPath(locale);
+
+const languageNav: LanguageOption[] = supportedLocales.map((option) => ({
+  locale: option.key,
+  code: localeMeta[option.key].code,
+  name: localeMeta[option.key].name,
+  href: downloadPath(option.key),
+}));
+
+const breadcrumbItems: BreadcrumbItem[] = [
+  { label: content.blog.ui.breadcrumbHome, href: content.path },
+  { label: t.breadcrumb },
+];
+
+const alternates = [
+  ...supportedLocales.map((opt) => ({ hreflang: opt.hreflang as string, href: absoluteUrl(downloadPath(opt.key)) })),
+  { hreflang: "x-default", href: absoluteUrl(downloadPath("en")) },
+];
+
+const ICONS: Partial<Record<DownloadPlatform, string>> = {
+  ios: "assets/ic_baseline-apple.svg",
+  android: "assets/material-icon-theme_google.svg",
+};
+
+// Only platforms with both a link and copy are shown. Store links pick up the visit's
+// campaign from the kit attribution script by host, the web app link by its marker.
+const platforms = DOWNLOAD_PLATFORMS.flatMap((key) => {
+  const href = downloadApp.links[key];
+  const copy = t.platforms[key];
+  if (!href || !copy) return [];
+  const icon = ICONS[key];
+  return [{ key, href, copy, icon: icon ? pageAssetUrl(DOWNLOAD_PATH, icon) : undefined }];
+});
+
+const offers = { "@type": "Offer", price: "0", priceCurrency: "USD" };
+const appNodes = platforms.map(({ key, href, copy }) =>
+  key === "web"
+    ? {
+        "@type": "WebApplication",
+        name: `${downloadApp.name} (${copy.name})`,
+        url: href,
+        applicationCategory: downloadApp.applicationCategory,
+        operatingSystem: "Any",
+        browserRequirements: "Requires a modern web browser",
+        offers,
+      }
+    : {
+        "@type": "MobileApplication",
+        name: `${downloadApp.name} (${copy.name})`,
+        installUrl: href,
+        applicationCategory: downloadApp.applicationCategory,
+        operatingSystem: key === "ios" ? `iOS${downloadApp.iosMinVersion ? ` ${downloadApp.iosMinVersion}+` : ""}` : "Android",
+        offers,
+      },
+);
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    ...appNodes,
+    {
+      "@type": "FAQPage",
+      url: absoluteUrl(DOWNLOAD_PATH),
+      mainEntity: t.faq.map((item) => ({
+        "@type": "Question",
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer", text: item.answer },
+      })),
+    },
+  ],
+};
+---
+
+<PageLayout
+  title={`${t.metaTitle} — ${siteConfig.name}`}
+  description={t.metaDescription}
+  canonicalPath={DOWNLOAD_PATH}
+  routePath={DOWNLOAD_PATH}
+  lang={locale}
+  alternates={alternates}
+>
+  <Header content={content} routePath={DOWNLOAD_PATH} languageNav={languageNav} />
+
+  <main class="download">
+    <div class="download-inner">
+      <section class="download-hero">
+        <Breadcrumb items={breadcrumbItems} ariaLabel={t.breadcrumb} />
+        <h1 class="download-title" set:html={t.titleHtml} />
+        <p class="download-lead">{t.lead}</p>
+      </section>
+
+      <ul class="download-grid" role="list" style={`--download-columns: ${platforms.length}`}>
+        {
+          platforms.map((platform) => (
+            <li class="download-card" data-download-platform={platform.key}>
+              <span class="download-device">{t.yourDevice}</span>
+              <span class="download-icon" aria-hidden="true">
+                {platform.icon ? (
+                  <img src={platform.icon} alt="" width="28" height="28" />
+                ) : (
+                  <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3 12h18M12 3c2.5 2.7 3.75 5.7 3.75 9S14.5 18.3 12 21M12 3C9.5 5.7 8.25 8.7 8.25 12S9.5 18.3 12 21" />
+                  </svg>
+                )}
+              </span>
+              <p class="download-name">{platform.copy.name}</p>
+              <p class="download-desc">{platform.copy.desc}</p>
+              <a
+                class="download-cta"
+                href={platform.href}
+                data-web-app-link={platform.key === "web" ? "" : undefined}
+                data-clarity-event={`download_${platform.key}_click`}
+              >
+                {platform.copy.cta}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+
+      <div class="download-platforms">
+        {
+          platforms.map((platform) => (
+            <section class="download-section" id={platform.key}>
+              <h2 class="download-h2">{platform.copy.heading}</h2>
+              <p class="download-text">{platform.copy.body}</p>
+              <ul class="download-facts">
+                {platform.copy.facts.map((fact) => <li>{fact}</li>)}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+
+      <section class="download-block">
+        <h2 class="download-h2">{t.featuresTitle}</h2>
+        <ul class="download-features" role="list">
+          {
+            t.features.map((feature) => (
+              <li class="download-feature">
+                <h3 class="download-h3">{feature.title}</h3>
+                <p class="download-text">{feature.desc}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      <section class="download-block">
+        <h2 class="download-h2">{t.faqTitle}</h2>
+        <div class="download-faq">
+          {
+            t.faq.map((item) => (
+              <div class="download-faq-item">
+                <h3 class="download-h3">{item.question}</h3>
+                <p class="download-text">{item.answer}</p>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <Footer content={content} routePath={DOWNLOAD_PATH} />
+  <LeadModal content={content} routePath={DOWNLOAD_PATH} storeLinks={storeLinks} />
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</PageLayout>
+
+<script>
+  // Point out the version for the device in hand: iPhone/iPad (older iPadOS) and Android
+  // get their store, everything else the web app. Same detection as LeadModal.
+  const ua = navigator.userAgent;
+  const current = /iPad|iPhone|iPod/.test(ua) ? "ios" : /Android/.test(ua) ? "android" : "web";
+  document.querySelector(`[data-download-platform="${current}"]`)?.classList.add("is-current");
+</script>
+
+<style>
+  /* Neutral tokens for both themes; a landing can retint the accent with
+     --download-accent / --download-accent-hover (and the -dark variants). */
+  .download {
+    --text: #0e0e0e;
+    --text-secondary: rgba(14, 14, 14, 0.64);
+    --text-tertiary: #6b6975;
+    --card-bg: rgba(255, 255, 255, 0.5);
+    --card-outline: #ffffff;
+    --card-shadow: 0 4px 7.5px rgba(8, 3, 27, 0.08);
+    --divider: rgba(14, 14, 14, 0.08);
+    --cta-bg: #0a0716;
+    --cta-bg-hover: #231b45;
+    --accent: var(--download-accent, #4c27e3);
+    --accent-hover: var(--download-accent-hover, #3d1fb6);
+
+    color: var(--text-secondary);
+  }
+
+  :global(html[data-theme="dark"]) .download {
+    --text: #f5f2ff;
+    --text-secondary: rgba(245, 242, 255, 0.64);
+    --text-tertiary: #8b7da8;
+    --card-bg: rgba(255, 255, 255, 0.04);
+    --card-outline: rgba(255, 255, 255, 0.08);
+    --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    --divider: rgba(255, 255, 255, 0.08);
+    --cta-bg: rgba(255, 255, 255, 0.08);
+    --cta-bg-hover: rgba(255, 255, 255, 0.14);
+    --accent: var(--download-accent-dark, #6e4df0);
+    --accent-hover: var(--download-accent-hover-dark, #886cf7);
+  }
+
+  .download :global(.crumb) {
+    --article-text-muted: var(--text-tertiary);
+    --article-heading: var(--text);
+  }
+
+  /* Global `main` already offsets the fixed header; 56px more matches the other pages. */
+  .download-inner {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 56px 24px 112px;
+  }
+
+  .download-hero {
+    max-width: 760px;
+    margin-bottom: 56px;
+  }
+
+  .download-title {
+    margin: 32px 0 0;
+    font-size: 48px;
+    font-weight: 400;
+    line-height: 1.1;
+    color: var(--text);
+    text-wrap: balance;
+  }
+
+  .download-lead {
+    max-width: 600px;
+    margin: 20px 0 0;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .download-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--download-columns, 3), minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .download-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 28px;
+    border-radius: 24px;
+    background: var(--card-bg);
+    outline: 1px solid var(--card-outline);
+    outline-offset: -1px;
+    box-shadow: var(--card-shadow);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+
+  /* The card for the device in hand is outlined in the accent, badged, and its button
+     turns primary. */
+  .download-card.is-current {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .download-device {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    display: none;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  .download-card.is-current .download-device {
+    display: inline-block;
+  }
+
+  .download-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: var(--cta-bg);
+    color: #ffffff;
+  }
+
+  .download-name {
+    margin: 24px 0 0;
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--text);
+  }
+
+  .download-desc {
+    flex: 1;
+    margin: 8px 0 28px;
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .download-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 20px;
+    border-radius: 12px;
+    background: var(--cta-bg);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.4;
+    text-align: center;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+
+  .download-cta:hover {
+    background: var(--cta-bg-hover);
+  }
+
+  .download-cta:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .download-card.is-current .download-cta {
+    background: var(--accent);
+  }
+
+  .download-card.is-current .download-cta:hover {
+    background: var(--accent-hover);
+  }
+
+  /* Reading sections: one column of text, divided by hairlines. */
+  .download-platforms,
+  .download-block {
+    max-width: 760px;
+  }
+
+  .download-platforms {
+    margin-top: 96px;
+  }
+
+  .download-section,
+  .download-block {
+    padding: 40px 0;
+    border-top: 1px solid var(--divider);
+  }
+
+  .download-h2 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: var(--text);
+  }
+
+  .download-h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  .download-text {
+    margin: 12px 0 0;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .download-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 20px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .download-facts li {
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--card-bg);
+    outline: 1px solid var(--card-outline);
+    outline-offset: -1px;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .download-features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 40px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .download-features .download-text {
+    margin-top: 6px;
+  }
+
+  .download-faq {
+    margin-top: 12px;
+  }
+
+  .download-faq-item {
+    padding-top: 24px;
+  }
+
+  .download-faq-item .download-text {
+    margin-top: 6px;
+  }
+
+  @media (max-width: 900px) {
+    .download-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .download-inner {
+      padding: 32px 20px 80px;
+    }
+
+    .download-hero {
+      margin-bottom: 40px;
+    }
+
+    .download-title {
+      font-size: 34px;
+    }
+
+    .download-lead {
+      font-size: 16px;
+    }
+
+    .download-card {
+      padding: 24px;
+    }
+
+    .download-platforms {
+      margin-top: 64px;
+    }
+
+    .download-h2 {
+      font-size: 24px;
+    }
+
+    .download-features {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 24px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .download-cta {
+      transition: none;
+    }
+  }
+</style>

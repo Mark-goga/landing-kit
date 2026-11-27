@@ -4,6 +4,8 @@
  * visitor who arrives from a post and installs is attributed to that post:
  * App Store reads `ct` (with the provider token `pt` the listing URL may carry),
  * Google Play reads `referrer`, which the app hands back through Install Referrer.
+ * Links into the landing's web app (marked `data-web-app-link`) get the campaign as
+ * plain `utm_*` parameters, which the web app reads on its first load.
  *
  * The campaign is kept in sessionStorage for the visit, so a visitor who opens a
  * blog post first and the store second still carries it.
@@ -19,6 +21,9 @@ export const CAMPAIGN_STORAGE_KEY = "store-campaign";
 
 /** App Store Connect keeps at most 40 characters of a campaign token. */
 const CAMPAIGN_VALUE = /^[A-Za-z0-9._-]{1,40}$/;
+
+/** Marks a link into the landing's web app, whatever host it lives on. */
+export const WEB_APP_LINK_SELECTOR = "a[data-web-app-link]";
 
 const APP_STORE_HOST = "apps.apple.com";
 const GOOGLE_PLAY_HOST = "play.google.com";
@@ -76,6 +81,17 @@ export function withStoreCampaign(href: string, campaign: StoreCampaign): string
   return href;
 }
 
+/** The web app link with the campaign as `utm_*` parameters, replacing older ones. */
+export function withWebAppCampaign(href: string, campaign: StoreCampaign): string {
+  if (!URL.canParse(href)) return href;
+  const url = new URL(href);
+  url.searchParams.set("utm_source", campaign.source);
+  if (campaign.medium) url.searchParams.set("utm_medium", campaign.medium);
+  else url.searchParams.delete("utm_medium");
+  url.searchParams.set("utm_campaign", campaign.campaign);
+  return url.toString();
+}
+
 type AttributionWindow = {
   location: { search: string };
   sessionStorage: Pick<Storage, "getItem" | "setItem">;
@@ -113,6 +129,9 @@ export function applyStoreAttribution(
     doc.querySelectorAll(`a[href*="${APP_STORE_HOST}"], a[href*="${GOOGLE_PLAY_HOST}"]`),
   ).forEach((anchor) => {
     anchor.href = withStoreCampaign(anchor.href, campaign);
+  });
+  Array.from(doc.querySelectorAll(WEB_APP_LINK_SELECTOR)).forEach((anchor) => {
+    anchor.href = withWebAppCampaign(anchor.href, campaign);
   });
   return campaign;
 }

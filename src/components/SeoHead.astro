@@ -101,6 +101,7 @@ const resolvedTwitterImage = twitterImage ?? openGraphImage;
   <meta name="theme-color" content={brandTokens.themeColorDark} media="(prefers-color-scheme: dark)" />
 )}
 {authorName && <meta name="author" content={authorName} />}
+{brandTokens.appStoreId && <meta name="apple-itunes-app" content={`app-id=${brandTokens.appStoreId}`} />}
 
 <link rel="canonical" href={canonicalUrl} />
 {alternates.map((alternate) => (

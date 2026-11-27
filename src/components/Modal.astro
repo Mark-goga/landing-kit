@@ -6,13 +6,17 @@
 // LeadModal.astro redirects them straight to the store instead. When storeLinks is
 // absent/empty (app not launched yet), it falls back to the original email lead-capture
 // form posted to the leads API.
+//
+// `storeLinks.webApp` (optional) is the sign-up URL of the landing's web app: desktop
+// visitors are sent there instead of seeing the popup. It rides on a hidden link so the
+// store attribution script puts the visit's campaign on it like on the store buttons.
 import type { LandingContent } from "@site/data/locales";
 import { siteConfig, pageAssetUrl } from "../config/site";
 
 interface Props {
   content: LandingContent;
   routePath: string;
-  storeLinks?: { appStore: string; googlePlay: string };
+  storeLinks?: { appStore: string; googlePlay: string; webApp?: string };
 }
 
 const { content, routePath, storeLinks } = Astro.props;
@@ -21,6 +25,7 @@ const hasStores = Boolean(links.appStore && links.googlePlay);
 ---
 
 <div class="lead-modal" id="lead-modal" data-lead-modal hidden>
+  {links.webApp && <a href={links.webApp} data-web-app-link data-modal-web-app hidden></a>}
   <div class="lead-modal__overlay" data-modal-close></div>
   <div class="lead-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="lead-modal-title">
     <button type="button" class="lead-modal__close" data-modal-close aria-label={content.modal.closeAria}>

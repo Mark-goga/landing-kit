@@ -20,6 +20,9 @@ const showLanguageSwitch = languageNav.length > 1;
 const resolveHeaderHref = (href: string) => (href.startsWith("#") && href.length > 1 ? `${content.path}${href}` : href);
 // Optional small tag next to a nav item (e.g. "New"); sites whose nav links have no badge are unaffected.
 const navBadge = (link: { badge?: string }) => link.badge;
+// Optional: a landing with a web app sets `header.signIn` (an Action pointing at its sign-in
+// screen) to show "Log in" next to the CTA and in the mobile menu.
+const signIn = content.header.signIn;
 ---
 
 <header>
@@ -79,6 +82,11 @@ const navBadge = (link: { badge?: string }) => link.badge;
           </div>
         )}
         <ThemeToggle />
+        {signIn && (
+          <a href={signIn.href} class="header-login" data-web-app-link data-clarity-event={signIn.clarityEvent}>
+            {signIn.label}
+          </a>
+        )}
         <button
           type="button"
           class="btn-secondary"
@@ -139,6 +147,11 @@ const navBadge = (link: { badge?: string }) => link.badge;
           </a>
         ))
       }
+      {signIn && (
+        <a href={signIn.href} class="nav-link" data-web-app-link data-clarity-event={signIn.clarityEvent}>
+          {signIn.label}
+        </a>
+      )}
     </div>
     <div class="mobile-nav-theme">
       <ThemeToggle />

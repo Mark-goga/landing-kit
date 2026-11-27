@@ -76,6 +76,37 @@ See `src/config/site.ts` in the kit for defaults and full list.
 
 Additional visual tweaks: layer CSS variables in consumer stylesheet, do not fork kit CSS.
 
+## Optional: web app and Smart App Banner
+
+A landing whose product also runs in the browser opts in with three settings. Leave
+them out and nothing changes.
+
+| Setting | Where | Effect |
+|---|---|---|
+| `storeLinks.webApp` | `src/config/stores.ts` | Desktop "Get started" opens this URL (the web app's sign-up) instead of the store popup. Mobile still goes to the store. |
+| `header.signIn` (`{ label, href, clarityEvent }`) | `src/data/locales.ts`, per locale | "Log in" link next to the header CTA (style `.header-login` in the consumer stylesheet) and in the mobile menu. Add `signIn?: Action` to the consumer's `header` type. |
+| `appStoreId` | `src/config/brand.ts` | `<meta name="apple-itunes-app">` on every page: iOS Safari shows its install banner. |
+
+Both web app links get the visit's `/go` campaign as `utm_*` parameters (`lib/store-attribution.ts`).
+
+## Optional: Download page
+
+`components/DownloadPage.astro` renders `/download/` (and `/<locale>/download/`): a card per
+platform, a section per platform, features, an FAQ, and `MobileApplication` /
+`WebApplication` / `FAQPage` structured data. To opt in:
+
+1. `src/data/download.ts` exports `downloadApp: DownloadApp` (name, schema.org category,
+   `links` per platform, optional `iosMinVersion`) and `downloadContent: Record<LocaleKey, DownloadContent>`
+   (types in `lib/download.ts`). A platform with no link is not shown, so a mobile-only
+   app leaves out `web`.
+2. One stub per locale: `src/pages/download.astro`, `src/pages/<locale>/download.astro`:
+   `<DownloadPage locale="uk" storeLinks={storeLinks} />`.
+3. Add `downloadSitemapUrls()` from `lib/download.ts` to the site's sitemap and link the
+   page from the footer.
+
+Keep the facts in the copy (OS version, devices, languages, price) in step with the store
+listings. The accent can be retinted with `--download-accent` / `--download-accent-dark`.
+
 ## Updating to a newer kit revision
 
 ```bash
