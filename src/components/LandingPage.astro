@@ -31,6 +31,7 @@ const pageRoutePath = routePath ?? content.path;
     <Hero content={content} routePath={pageRoutePath} />
     <Why content={content} routePath={pageRoutePath} />
     <Features content={content} routePath={pageRoutePath} />
+    <slot name="after-features" />
     <Pricing content={content} routePath={pageRoutePath} />
     <Faq content={content} />
     <Cta content={content} routePath={pageRoutePath} storeLinks={storeLinks} />

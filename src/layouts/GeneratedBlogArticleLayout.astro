@@ -292,6 +292,8 @@ const howToSchema = howToSteps.length >= 2
         </section>
       )}
 
+      <slot name="article-end" />
+
       {data.faq.length > 0 && (
         <section class="article-faq" aria-labelledby="faq-title">
           <h2 id="faq-title" class="faq-title-class">Frequently Asked Questions</h2>
