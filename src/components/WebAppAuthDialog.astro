@@ -1,0 +1,720 @@
+---
+// Sign-in into the landing's web app in a dialog over the page (see lib/web-app-auth.ts): the
+// header's "Log in", the desktop "Get started" and any page part that calls
+// `requestWebAppEntry` open it. It is plain HTML that talks to the MindAI API itself, so it
+// opens at once; the session it gets goes to the web app through a one-time ticket. A visitor
+// whose browser already has a web app session skips it and lands on the web app directly.
+import { legalParts, type WebAppAuthConfig, type WebAppAuthCopy } from "../lib/web-app-auth";
+
+interface Props {
+  config: WebAppAuthConfig;
+  copy: WebAppAuthCopy;
+  /** The app's icon above the title. */
+  iconSrc: string;
+  appleIconSrc: string;
+  googleIconSrc: string;
+  termsHref: string;
+  privacyHref: string;
+}
+
+const { config, copy, iconSrc, appleIconSrc, googleIconSrc, termsHref, privacyHref } = Astro.props;
+const legal = legalParts(copy.legal);
+const apiOrigin = new URL(config.apiUrl).origin;
+const appOrigin = new URL(config.appUrl).origin;
+---
+
+<div
+  class="wa-auth"
+  data-web-app-auth
+  data-config={JSON.stringify(config)}
+  data-copy={JSON.stringify(copy)}
+  data-preconnect={JSON.stringify([apiOrigin, appOrigin])}
+  hidden
+>
+  <div class="wa-auth__overlay" data-wa-close></div>
+  <div class="wa-auth__panel" role="dialog" aria-modal="true" aria-labelledby="wa-auth-title" aria-describedby="wa-auth-subtitle" data-wa-panel>
+    <button type="button" class="wa-auth__close" data-wa-close aria-label={copy.close}>
+      <span aria-hidden="true"></span>
+      <span aria-hidden="true"></span>
+    </button>
+
+    <img class="wa-auth__icon" src={iconSrc} alt="" width="64" height="64" decoding="async" />
+    <h2 class="wa-auth__title" id="wa-auth-title" data-wa-text="title">{copy.signUp.title}</h2>
+    <p class="wa-auth__subtitle" id="wa-auth-subtitle" data-wa-text="subtitle">{copy.signUp.subtitle}</p>
+
+    <div class="wa-auth__social">
+      <button type="button" class="wa-auth__provider wa-auth__provider--apple" data-wa-provider="apple">
+        <span class="wa-auth__spinner" aria-hidden="true"></span>
+        <img src={appleIconSrc} alt="" width="20" height="20" aria-hidden="true" />
+        <span data-wa-text="apple">{copy.signUp.apple}</span>
+      </button>
+      <button type="button" class="wa-auth__provider wa-auth__provider--google" data-wa-provider="google">
+        <span class="wa-auth__spinner" aria-hidden="true"></span>
+        <img src={googleIconSrc} alt="" width="20" height="20" aria-hidden="true" />
+        <span data-wa-text="google">{copy.signUp.google}</span>
+      </button>
+    </div>
+
+    <div class="wa-auth__or" aria-hidden="true"><span>{copy.or}</span></div>
+
+    <form class="wa-auth__form" data-wa-form novalidate>
+      <label class="wa-auth__field">
+        <span class="wa-auth__label">{copy.email}</span>
+        <input
+          class="wa-auth__input"
+          type="email"
+          name="email"
+          autocomplete="email"
+          inputmode="email"
+          autocapitalize="off"
+          spellcheck="false"
+          required
+          aria-describedby="wa-auth-email-problem"
+          data-wa-email
+        />
+        <span class="wa-auth__problem" id="wa-auth-email-problem" data-wa-problem="email"></span>
+      </label>
+      <label class="wa-auth__field">
+        <span class="wa-auth__label">{copy.password}</span>
+        <span class="wa-auth__secret">
+          <input
+            class="wa-auth__input"
+            type="password"
+            name="password"
+            autocomplete="new-password"
+            required
+            minlength="8"
+            aria-describedby="wa-auth-password-problem"
+            data-wa-password
+          />
+          <button type="button" class="wa-auth__reveal" data-wa-reveal aria-label={copy.showPassword} aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+              <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path class="wa-auth__reveal-slash" d="M4 4l16 16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+            </svg>
+          </button>
+        </span>
+        <span class="wa-auth__problem" id="wa-auth-password-problem" data-wa-problem="password"></span>
+      </label>
+      <p class="wa-auth__failure" role="alert" data-wa-failure hidden></p>
+      <button type="submit" class="wa-auth__submit" data-wa-submit>
+        <span class="wa-auth__spinner" aria-hidden="true"></span>
+        <span data-wa-text="submit">{copy.signUp.submit}</span>
+      </button>
+    </form>
+
+    <p class="wa-auth__switch">
+      <span data-wa-text="switchPrompt">{copy.signUp.switchPrompt}</span>
+      <button type="button" class="wa-auth__switch-btn" data-wa-switch data-wa-text="switchAction">{copy.signUp.switchAction}</button>
+    </p>
+
+    <p class="wa-auth__legal">
+      {legal.before}<a href={termsHref} target="_blank" rel="noopener">{copy.terms}</a>{legal.middle}<a
+        href={privacyHref}
+        target="_blank"
+        rel="noopener">{copy.privacy}</a
+      >{legal.after}
+    </p>
+  </div>
+</div>
+
+<style>
+  .wa-auth {
+    --wa-bg: #ffffff;
+    --wa-text: #1c1c1c;
+    --wa-muted: rgba(28, 28, 28, 0.62);
+    --wa-line: rgba(8, 3, 27, 0.12);
+    --wa-field: #f6f5fa;
+    --wa-field-line: rgba(8, 3, 27, 0.14);
+    --wa-accent: #4c27e3;
+    --wa-accent-hover: #3d1fb6;
+    --wa-danger: #c62a3a;
+    --wa-apple-bg: #0a0716;
+    --wa-apple-text: #ffffff;
+    --wa-google-bg: #ffffff;
+    --wa-google-line: rgba(8, 3, 27, 0.16);
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    transition: opacity 0.18s ease;
+  }
+  :global(html[data-theme="dark"]) .wa-auth {
+    --wa-bg: #151129;
+    --wa-text: #f5f2ff;
+    --wa-muted: #b8abd6;
+    --wa-line: rgba(255, 255, 255, 0.1);
+    --wa-field: rgba(255, 255, 255, 0.04);
+    --wa-field-line: rgba(255, 255, 255, 0.14);
+    --wa-accent: #5b39f0;
+    --wa-accent-hover: #6d4ef6;
+    --wa-danger: #ff8a95;
+    --wa-apple-bg: #ffffff;
+    --wa-apple-text: #0a0716;
+    --wa-google-bg: rgba(255, 255, 255, 0.06);
+    --wa-google-line: rgba(255, 255, 255, 0.16);
+  }
+  .wa-auth[hidden] {
+    display: none;
+  }
+  .wa-auth.is-open {
+    opacity: 1;
+  }
+  .wa-auth__overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 3, 27, 0.55);
+    backdrop-filter: blur(4px);
+  }
+  .wa-auth__panel {
+    position: relative;
+    box-sizing: border-box;
+    width: min(420px, 100%);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 36px 32px 28px;
+    border-radius: 24px;
+    background: var(--wa-bg);
+    color: var(--wa-text);
+    box-shadow: 0 24px 60px rgba(8, 3, 27, 0.28);
+    font-family: "Roboto Flex", system-ui, sans-serif;
+    text-align: center;
+    transform: translateY(12px) scale(0.98);
+    transition: transform 0.18s ease;
+  }
+  .wa-auth.is-open .wa-auth__panel {
+    transform: none;
+  }
+  .wa-auth__close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--wa-text);
+    cursor: pointer;
+  }
+  .wa-auth__close:hover {
+    background: var(--wa-line);
+  }
+  .wa-auth__close span {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 18px;
+    height: 2px;
+    margin: -1px 0 0 -9px;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  .wa-auth__close span:nth-child(1) {
+    transform: rotate(45deg);
+  }
+  .wa-auth__close span:nth-child(2) {
+    transform: rotate(-45deg);
+  }
+  .wa-auth__icon {
+    display: block;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 16px;
+  }
+  .wa-auth__title {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 650;
+    line-height: 1.25;
+    color: var(--wa-text);
+  }
+  .wa-auth__subtitle {
+    margin: 0 auto 24px;
+    max-width: 320px;
+    font-size: 15px;
+    line-height: 1.45;
+    color: var(--wa-muted);
+  }
+  .wa-auth__social {
+    display: grid;
+    gap: 10px;
+  }
+  .wa-auth__provider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    border-radius: 14px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.12s ease, opacity 0.12s ease, background 0.12s ease;
+  }
+  .wa-auth__provider:hover {
+    transform: translateY(-1px);
+  }
+  .wa-auth__provider--apple {
+    border: 0;
+    background: var(--wa-apple-bg);
+    color: var(--wa-apple-text);
+  }
+  :global(html[data-theme="dark"]) .wa-auth__provider--apple img {
+    filter: invert(1);
+  }
+  .wa-auth__provider--google {
+    border: 1px solid var(--wa-google-line);
+    background: var(--wa-google-bg);
+    color: var(--wa-text);
+  }
+  .wa-auth__or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    font-size: 13px;
+    color: var(--wa-muted);
+  }
+  .wa-auth__or::before,
+  .wa-auth__or::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--wa-line);
+  }
+  .wa-auth__form {
+    display: grid;
+    gap: 12px;
+    text-align: left;
+  }
+  .wa-auth__field {
+    display: grid;
+    gap: 6px;
+  }
+  .wa-auth__label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--wa-muted);
+  }
+  .wa-auth__secret {
+    position: relative;
+    display: block;
+  }
+  .wa-auth__input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 14px;
+    border: 1px solid var(--wa-field-line);
+    border-radius: 14px;
+    background: var(--wa-field);
+    color: var(--wa-text);
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+    transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  }
+  .wa-auth__secret .wa-auth__input {
+    padding-right: 48px;
+  }
+  .wa-auth__input:focus {
+    border-color: var(--wa-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--wa-accent) 22%, transparent);
+  }
+  .wa-auth__input[aria-invalid="true"] {
+    border-color: var(--wa-danger);
+  }
+  .wa-auth__reveal {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--wa-muted);
+    cursor: pointer;
+    transform: translateY(-50%);
+  }
+  .wa-auth__reveal[aria-pressed="true"] .wa-auth__reveal-slash {
+    display: none;
+  }
+  .wa-auth__problem {
+    min-height: 0;
+    font-size: 13px;
+    color: var(--wa-danger);
+  }
+  .wa-auth__problem:empty {
+    display: none;
+  }
+  .wa-auth__failure {
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--wa-danger) 12%, transparent);
+    color: var(--wa-danger);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .wa-auth__failure[hidden] {
+    display: none;
+  }
+  .wa-auth__submit {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 50px;
+    margin-top: 4px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--wa-accent);
+    color: #ffffff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .wa-auth__submit:hover {
+    background: var(--wa-accent-hover);
+  }
+  .wa-auth__spinner {
+    display: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #ffffff;
+    animation: wa-auth-spin 0.8s linear infinite;
+  }
+  .wa-auth__provider .wa-auth__spinner {
+    border-color: color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+  }
+  .wa-auth[data-busy] [data-wa-busy] .wa-auth__spinner {
+    display: inline-block;
+  }
+  .wa-auth[data-busy] [data-wa-busy] img {
+    display: none;
+  }
+  .wa-auth[data-busy] button:not([data-wa-close]) {
+    cursor: progress;
+    opacity: 0.7;
+  }
+  .wa-auth__switch {
+    margin: 20px 0 0;
+    font-size: 15px;
+    color: var(--wa-muted);
+  }
+  .wa-auth__switch-btn {
+    padding: 0 0 0 4px;
+    border: 0;
+    background: none;
+    color: var(--wa-accent);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  :global(html[data-theme="dark"]) .wa-auth__switch-btn {
+    color: #a08bff;
+  }
+  .wa-auth__legal {
+    margin: 16px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--wa-muted);
+  }
+  .wa-auth__legal a {
+    color: inherit;
+    text-decoration: underline;
+  }
+  .wa-auth button:focus-visible,
+  .wa-auth a:focus-visible {
+    outline: 2px solid var(--wa-accent);
+    outline-offset: 2px;
+  }
+  @keyframes wa-auth-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (max-width: 480px) {
+    .wa-auth {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .wa-auth__panel {
+      width: 100%;
+      max-height: calc(100dvh - 24px);
+      padding: 32px 20px calc(24px + env(safe-area-inset-bottom));
+      border-radius: 24px 24px 0 0;
+      transform: translateY(24px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wa-auth,
+    .wa-auth__panel,
+    .wa-auth__provider {
+      transition: none;
+    }
+    .wa-auth__spinner {
+      animation-duration: 2.4s;
+    }
+  }
+</style>
+
+<script>
+  import {
+    WEB_APP_ENTRY_EVENT,
+    WebAppAuthError,
+    credentialsProblems,
+    entryOf,
+    hasAppSession,
+    passwordHandoff,
+    socialSignInUrl,
+    webAppAuthConfigSchema,
+    webAppAuthCopySchema,
+    webAppUrl,
+    type AccountMode,
+    type AuthFailure,
+    type SocialProvider,
+    type WebAppEntry,
+  } from "../lib/web-app-auth";
+
+  const root = document.querySelector<HTMLElement>("[data-web-app-auth]");
+  const config = webAppAuthConfigSchema.safeParse(JSON.parse(root?.dataset.config ?? "null"));
+  const copy = webAppAuthCopySchema.safeParse(JSON.parse(root?.dataset.copy ?? "null"));
+
+  const track = (name: string, params: Record<string, string>) => {
+    const tracker: unknown = Reflect.get(window, "fluxoTrack");
+    if (typeof tracker === "function") tracker(name, params);
+  };
+
+  if (root && config.success && copy.success) {
+    const settings = config.data;
+    const words = copy.data;
+    const panel = root.querySelector<HTMLElement>("[data-wa-panel]");
+    const form = root.querySelector<HTMLFormElement>("[data-wa-form]");
+    const email = root.querySelector<HTMLInputElement>("[data-wa-email]");
+    const password = root.querySelector<HTMLInputElement>("[data-wa-password]");
+    const reveal = root.querySelector<HTMLButtonElement>("[data-wa-reveal]");
+    const failure = root.querySelector<HTMLElement>("[data-wa-failure]");
+    const submit = root.querySelector<HTMLButtonElement>("[data-wa-submit]");
+    const texts = Array.from(root.querySelectorAll<HTMLElement>("[data-wa-text]"));
+    const problems = Array.from(root.querySelectorAll<HTMLElement>("[data-wa-problem]"));
+
+    let current: WebAppEntry | null = null;
+    let mode: AccountMode = "signUp";
+    let lastFocused: Element | null = null;
+    let hiding: number | undefined;
+    let busy = false;
+    let warmed = false;
+
+    // Connecting to the API and the web app while the visitor types makes the sign-in and
+    // the first screen of the app start without a handshake.
+    const warm = () => {
+      if (warmed) return;
+      warmed = true;
+      const origins: unknown = JSON.parse(root.dataset.preconnect ?? "[]");
+      if (!Array.isArray(origins)) return;
+      origins.forEach((origin) => {
+        if (typeof origin !== "string") return;
+        const link = document.createElement("link");
+        link.rel = "preconnect";
+        link.href = origin;
+        link.crossOrigin = "anonymous";
+        document.head.append(link);
+      });
+    };
+
+    const render = () => {
+      const modeWords = words[mode];
+      const subtitle = current?.intent === "save" ? words.saveSubtitle : modeWords.subtitle;
+      const values: Record<string, string> = { ...modeWords, subtitle };
+      texts.forEach((element) => {
+        const key = element.dataset.waText ?? "";
+        if (key in values) element.textContent = values[key] ?? "";
+      });
+      if (password) password.autocomplete = mode === "signUp" ? "new-password" : "current-password";
+    };
+
+    const showProblems = (found: Partial<Record<string, string>>) => {
+      problems.forEach((element) => {
+        const field = element.dataset.waProblem ?? "";
+        const problem = found[field];
+        element.textContent = problem ? words.problems[problem as keyof typeof words.problems] : "";
+        const input = field === "email" ? email : password;
+        input?.setAttribute("aria-invalid", String(Boolean(problem)));
+      });
+    };
+
+    const showFailure = (reason: AuthFailure | null) => {
+      if (!failure) return;
+      failure.hidden = reason === null;
+      failure.textContent = reason === null ? "" : words.failures[reason];
+    };
+
+    const setBusy = (button: HTMLElement | null) => {
+      busy = button !== null;
+      root.toggleAttribute("data-busy", busy);
+      root.querySelectorAll("[data-wa-busy]").forEach((element) => element.removeAttribute("data-wa-busy"));
+      button?.setAttribute("data-wa-busy", "");
+      root.querySelectorAll<HTMLButtonElement | HTMLInputElement>("button:not([data-wa-close]), input").forEach((element) => {
+        element.disabled = busy;
+      });
+    };
+
+    const fail = (error: unknown) => {
+      setBusy(null);
+      const reason = error instanceof WebAppAuthError ? error.failure : "generic";
+      showFailure(reason);
+      track("web_app_auth_error", { mode, from: current?.from ?? "unknown", reason });
+    };
+
+    const leave = (url: string, how: string) => {
+      track("web_app_signed_in", { mode, from: current?.from ?? "unknown", how });
+      window.location.assign(url);
+    };
+
+    const close = () => {
+      if (!current || busy) return;
+      current = null;
+      root.classList.remove("is-open");
+      document.documentElement.style.overflow = "";
+      hiding = window.setTimeout(() => {
+        root.hidden = true;
+      }, 180);
+      if (lastFocused instanceof HTMLElement) lastFocused.focus();
+    };
+
+    const open = (entry: WebAppEntry) => {
+      window.clearTimeout(hiding);
+      current = entry;
+      mode = entry.mode;
+      lastFocused = document.activeElement;
+      setBusy(null);
+      showProblems({});
+      showFailure(null);
+      render();
+      warm();
+      root.hidden = false;
+      void root.offsetWidth;
+      root.classList.add("is-open");
+      document.documentElement.style.overflow = "hidden";
+      email?.focus({ preventScroll: true });
+      track("web_app_dialog_open", { mode: entry.mode, from: entry.from });
+    };
+
+    document.addEventListener(WEB_APP_ENTRY_EVENT, (event) => {
+      const entry = entryOf(event);
+      if (!entry) return;
+      event.preventDefault();
+      if (hasAppSession(settings.sessionCookie, document.cookie)) {
+        track("web_app_direct", { from: entry.from });
+        window.location.assign(webAppUrl(settings.appUrl, entry.next));
+        return;
+      }
+      open(entry);
+    });
+
+    form?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!current || busy || !email || !password) return;
+      const input = { email: email.value, password: password.value };
+      const found = credentialsProblems(input);
+      showProblems(found);
+      showFailure(null);
+      if (found.email || found.password) {
+        (found.email ? email : password).focus();
+        return;
+      }
+      const next = current.next;
+      setBusy(submit);
+      passwordHandoff(settings, mode, { email: input.email.trim().toLowerCase(), password: input.password }, next)
+        .then((url) => leave(url, "password"))
+        .catch(fail);
+    });
+
+    root.querySelectorAll<HTMLButtonElement>("[data-wa-provider]").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (!current || busy) return;
+        const provider: SocialProvider = button.dataset.waProvider === "apple" ? "apple" : "google";
+        showFailure(null);
+        setBusy(button);
+        socialSignInUrl(settings, provider, current.next)
+          .then((url) => leave(url, provider))
+          .catch(fail);
+      });
+    });
+
+    root.querySelector("[data-wa-switch]")?.addEventListener("click", () => {
+      if (busy) return;
+      mode = mode === "signUp" ? "signIn" : "signUp";
+      showProblems({});
+      showFailure(null);
+      render();
+      email?.focus();
+    });
+
+    reveal?.addEventListener("click", () => {
+      if (!password) return;
+      const shown = password.type === "text";
+      password.type = shown ? "password" : "text";
+      reveal.setAttribute("aria-pressed", String(!shown));
+      reveal.setAttribute("aria-label", shown ? words.showPassword : words.hidePassword);
+    });
+
+    [email, password].forEach((input) =>
+      input?.addEventListener("input", () => {
+        if (input.getAttribute("aria-invalid") === "true") showProblems({});
+      }),
+    );
+
+    root.querySelectorAll("[data-wa-close]").forEach((element) => element.addEventListener("click", close));
+
+    document.addEventListener("keydown", (event) => {
+      if (!current) return;
+      if (event.key === "Escape") {
+        close();
+        return;
+      }
+      if (event.key !== "Tab" || !panel) return;
+      const focusable = Array.from(
+        panel.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), a[href]"),
+      ).filter((element) => element.offsetParent !== null);
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      if (!first || !last) return;
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    });
+
+    // Back from the provider's page (bfcache) the dialog must not stay busy.
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) setBusy(null);
+    });
+  }
+</script>

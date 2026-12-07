@@ -9,19 +9,48 @@
 // When storeLinks is absent/empty (app not launched yet), it falls back to the original
 // email lead-capture form posted to the leads API.
 import Modal from "./Modal.astro";
-import { siteConfig } from "../config/site";
+import WebAppAuthDialog from "./WebAppAuthDialog.astro";
+import { siteConfig, pageAssetUrl } from "../config/site";
+import { brandTokens } from "@site/config/brand";
+import { WEB_APP_ENTRY_EVENT, webAppAuthCopySchema } from "../lib/web-app-auth";
 import type { LandingContent } from "@site/data/locales";
+
+/** The landing's web app takes sign-ins from this site (WebAppAuthDialog). */
+type WebAppAuthLink = { appUrl: string; sessionCookie: string };
 
 interface Props {
   content: LandingContent;
   routePath: string;
-  storeLinks?: { appStore: string; googlePlay: string; webApp?: string };
+  storeLinks?: { appStore: string; googlePlay: string; webApp?: string; webAppAuth?: WebAppAuthLink };
 }
 
 const { content, routePath, storeLinks } = Astro.props;
+// With `storeLinks.webAppAuth` and the dialog's words in the page content (`webAppAuth`), the
+// header's "Log in", the desktop "Get started" and the tools' "Save" open a sign-in dialog
+// instead of leaving the page.
+const webAppAuth = storeLinks?.webAppAuth;
+const authCopy = webAppAuthCopySchema.safeParse(Reflect.get(content, "webAppAuth"));
 ---
 
 <Modal content={content} routePath={routePath} storeLinks={storeLinks} />
+{
+  webAppAuth && authCopy.success && (
+    <WebAppAuthDialog
+      config={{
+        appUrl: webAppAuth.appUrl,
+        apiUrl: siteConfig.leadsApiUrl,
+        applicationId: siteConfig.applicationId,
+        sessionCookie: webAppAuth.sessionCookie,
+      }}
+      copy={authCopy.data}
+      iconSrc={pageAssetUrl(routePath, brandTokens.faviconPath)}
+      appleIconSrc={pageAssetUrl(routePath, "assets/ic_baseline-apple.svg")}
+      googleIconSrc={pageAssetUrl(routePath, "assets/material-icon-theme_google.svg")}
+      termsHref="/terms/"
+      privacyHref="/privacy/"
+    />
+  )
+}
 
 <script
   define:vars={{
@@ -29,6 +58,7 @@ const { content, routePath, storeLinks } = Astro.props;
     applicationId: siteConfig.applicationId,
     toast: content.toast,
     turnstileEnabled: Boolean(siteConfig.turnstileSiteKey),
+    webAppEntryEvent: WEB_APP_ENTRY_EVENT,
   }}
 >
   (() => {
@@ -124,6 +154,13 @@ const { content, routePath, storeLinks } = Astro.props;
         const from = trigger.getAttribute("data-from");
         const platform = detectPlatform();
         const url = platform !== "desktop" ? getStoreUrl(platform) : getWebAppUrl();
+        // A page with the web app's sign-in dialog (WebAppAuthDialog) signs a desktop visitor
+        // up there instead of leaving the page.
+        if (url && platform === "desktop") {
+          const entry = { mode: "signUp", next: "/" + new URL(url).search, from: from || "unknown" };
+          const handled = !document.dispatchEvent(new CustomEvent(webAppEntryEvent, { detail: entry, cancelable: true }));
+          if (handled) return;
+        }
         if (url) {
           track(platform === "desktop" ? "web_app_redirect" : "store_redirect", { from, platform });
           window.location.href = url;

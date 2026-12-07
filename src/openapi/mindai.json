@@ -473,7 +473,7 @@
     },
     "/auth/google/start": {
       "get": {
-        "description": "Creates a backend-owned OAuth state and returns the Google authorization URL for web clients.",
+        "description": "Creates a backend-owned OAuth state and returns the Google authorization URL for web clients. With `next` (a path of the web app) the sign-in returns to the web app's handoff screen `/auth/handoff?ticket=…&next=…` instead of its callback page: a page outside the app (the product site) starts it as a full-page redirect.",
         "operationId": "AuthController_googleStart",
         "parameters": [
           {
@@ -522,6 +522,16 @@
                 }
               ]
             }
+          },
+          {
+            "name": "next",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 512,
+              "pattern": "^\\/(?![/\\\\])",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -554,15 +564,25 @@
     },
     "/auth/google/callback": {
       "get": {
-        "description": "Consumes Google authorization code and redirects to the web app with a one-time login ticket.",
+        "description": "Consumes Google authorization code and redirects to the web app with a one-time login ticket. A sign-in the person refused, or that failed, redirects to the same place with `error` (`cancelled`, `failed` or the error code) instead of a ticket.",
         "operationId": "AuthController_googleCallback",
         "parameters": [
           {
             "name": "code",
-            "required": true,
+            "required": false,
             "in": "query",
             "schema": {
               "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 200,
               "type": "string"
             }
           },
@@ -703,6 +723,16 @@
                 }
               ]
             }
+          },
+          {
+            "name": "next",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maxLength": 512,
+              "pattern": "^\\/(?![/\\\\])",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -735,7 +765,7 @@
     },
     "/auth/apple/callback": {
       "post": {
-        "description": "Consumes Apple form_post authorization code and redirects to the client with a one-time login ticket.",
+        "description": "Consumes Apple form_post authorization code and redirects to the client with a one-time login ticket. A sign-in the person refused, or that failed, redirects to the same place with `error` (`cancelled`, `failed` or the error code) instead of a ticket.",
         "operationId": "AuthController_appleCallback",
         "parameters": [],
         "requestBody": {
@@ -814,6 +844,49 @@
           }
         },
         "summary": "Exchange OAuth login ticket",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/handoff": {
+      "post": {
+        "description": "For a page outside the web app that signed the person in (the product site): rotates the session of the refresh token in the body and returns a one-time ticket for it, valid for two minutes. The page sends the person to the web app's `/auth/handoff?ticket=…&next=…`, which exchanges the ticket through `oauth/exchange-ticket`; the page keeps no tokens.",
+        "operationId": "AuthController_handOff",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One-time ticket for the rotated session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoffResponseDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Hand the session over to the web app",
         "tags": [
           "auth"
         ]
@@ -10211,7 +10284,7 @@
     },
     "/fluxo/tools/drafts/{draftId}/claim": {
       "post": {
-        "description": "Writes the draft into the account through sync: a note without a space holding the pasted text, its quiz and/or flashcards already generated (they match the note, so the app never generates them again) and a review planned for the next day. The same account claiming again gets the same note (`reused`); if that note was deleted, a new one is made. Errors carry a `code`: fluxo_tools.draft_unknown (404), fluxo_tools.draft_expired (410), fluxo_tools.draft_claimed (409, saved by another account), fluxo_tools.not_fluxo (403).",
+        "description": "Writes the draft into the account through sync: a note without a space holding the pasted text, its quiz and/or flashcards already generated (they match the note, so the app never generates them again) and a review planned for the next day. Every account that claims the draft gets a note of its own. The same account claiming again gets the same note (`reused`), with any result generated since the first claim added to it; if that note was deleted, a new one is made. Errors carry a `code`: fluxo_tools.draft_unknown (404), fluxo_tools.draft_expired (410), fluxo_tools.not_fluxo (403).",
         "operationId": "ToolClaimController_claim",
         "parameters": [
           {
@@ -12088,6 +12161,11 @@
             "type": "string",
             "minLength": 1
           },
+          "error": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
           "state": {
             "type": "string",
             "minLength": 1
@@ -12098,7 +12176,6 @@
           }
         },
         "required": [
-          "code",
           "state"
         ]
       },
@@ -12108,6 +12185,29 @@
           "ticket": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "required": [
+          "ticket"
+        ]
+      },
+      "HandoffRequestDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "HandoffResponseDto": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "string"
           }
         },
         "required": [
@@ -51371,16 +51471,20 @@
       "ToolDraftPreviewDto": {
         "type": "object",
         "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "page": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-z0-9][a-z0-9/-]{0,95}$"
+          },
           "draftId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "title": {
-            "type": "string"
-          },
-          "page": {
-            "type": "string"
           },
           "expiresAt": {
             "type": "string",
@@ -51413,9 +51517,9 @@
           }
         },
         "required": [
-          "draftId",
           "title",
           "page",
+          "draftId",
           "expiresAt",
           "items"
         ]
@@ -51469,16 +51573,18 @@
       "GeneratedToolDto": {
         "type": "object",
         "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 16
+          },
           "draftId": {
             "type": "string",
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-          },
-          "title": {
-            "type": "string"
-          },
-          "language": {
-            "type": "string"
           },
           "expiresAt": {
             "type": "string",
@@ -51621,9 +51727,9 @@
           }
         },
         "required": [
-          "draftId",
           "title",
           "language",
+          "draftId",
           "expiresAt",
           "quiz",
           "flashcards",
@@ -53942,7 +54048,6 @@
           "fluxo_import.unsupported_type",
           "fluxo_tools.ai_unavailable",
           "fluxo_tools.busy",
-          "fluxo_tools.draft_claimed",
           "fluxo_tools.draft_expired",
           "fluxo_tools.draft_unknown",
           "fluxo_tools.feature_off",
