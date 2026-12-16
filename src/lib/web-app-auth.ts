@@ -17,6 +17,7 @@
  * Any part of a page asks for the dialog with `requestWebAppEntry`; a page without one answers
  * false and the caller follows its plain link instead.
  */
+import { tunnelHeaders } from "./tunnel-headers";
 import { z } from "zod";
 import {
   authControllerAppleStartResponse,
@@ -155,7 +156,7 @@ const failureOf = async (response: Response): Promise<AuthFailure> => {
 };
 
 const call = async <T>(url: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> => {
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: "application/json", ...tunnelHeaders(url) };
   if (init.body !== undefined) headers["Content-Type"] = "application/json";
   const response = await fetch(url, { ...init, credentials: "omit", headers }).catch(() => null);
   if (!response) throw new WebAppAuthError("network");

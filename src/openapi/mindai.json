@@ -9992,6 +9992,148 @@
         ]
       }
     },
+    "/fluxo/ai/practice/flashcards/from-file": {
+      "post": {
+        "description": "Reads one file (multipart field `file`, the formats a note import takes) the way an import does, but keeps no note: the model writes flashcards from its text and they come back for the person to review before a deck is saved. The flashcards price in credits is reserved first and refunded when generation fails. A long file is read from its start (`truncated`). Errors carry a `code`: file_required (400), file_too_large (413), unsupported_type / legacy_format (415), unreadable / protected / no_text (422), note_too_short (422), generation_running (409), not_enough_credits (402), ai_unavailable / feature_off (503).",
+        "operationId": "FileFlashcardsController_fromFile",
+        "parameters": [
+          {
+            "name": "locale",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": null,
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 2,
+                  "maxLength": 35
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The cards and the wallet after them",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileFlashcardsDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Make flashcards from a file without making a note",
+        "tags": [
+          "fluxo/ai"
+        ]
+      }
+    },
+    "/fluxo/notes/import": {
+      "post": {
+        "description": "Reads one file (multipart field `file`: Markdown, text, HTML, Word .docx, PDF, CSV/TSV or Excel .xlsx) and answers with the note it holds — a title and blocks in the synced note format. Nothing is stored: the device creates the note itself. With `suggestSpace=true` (the person agreed to AI) the space or folder that fits best is picked from the account’s own, or `spaceId` is null. Blocks follow the `x-fluxo-blocks-version` request header (the version of the app’s block set; the server reads which block types it holds from the shared block registry): a block that set does not hold arrives as its fallback — a table as bullet lists, a web link as a linked line. An app without the header gets what the first release could show. Errors carry a `code`: file_required (400), file_too_large (413), unsupported_type / legacy_format (415), unreadable / protected / no_text / too_many_pages / too_long (422).",
+        "operationId": "NoteImportController_import",
+        "parameters": [
+          {
+            "name": "suggestSpace",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The note the file holds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoteImportDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn a file into a note",
+        "tags": [
+          "fluxo/notes"
+        ]
+      }
+    },
     "/fluxo/ai/space-suggestion": {
       "post": {
         "description": "Picks the account’s space or folder that fits a draft best, judged by names and the titles of the latest notes in each. `spaceId` is null unless the model is sure. Free; rate-limited.",
@@ -10085,72 +10227,6 @@
         "summary": "Place the first note written during onboarding",
         "tags": [
           "fluxo/ai"
-        ]
-      }
-    },
-    "/fluxo/notes/import": {
-      "post": {
-        "description": "Reads one file (multipart field `file`: Markdown, text, HTML, Word .docx, PDF, CSV/TSV or Excel .xlsx) and answers with the note it holds — a title and blocks in the synced note format. Nothing is stored: the device creates the note itself. With `suggestSpace=true` (the person agreed to AI) the space or folder that fits best is picked from the account’s own, or `spaceId` is null. Blocks follow the `x-fluxo-blocks-version` request header (the version of the app’s block set; the server reads which block types it holds from the shared block registry): a block that set does not hold arrives as its fallback — a table as bullet lists, a web link as a linked line. An app without the header gets what the first release could show. Errors carry a `code`: file_required (400), file_too_large (413), unsupported_type / legacy_format (415), unreadable / protected / no_text / too_many_pages / too_long (422).",
-        "operationId": "NoteImportController_import",
-        "parameters": [
-          {
-            "name": "suggestSpace",
-            "required": false,
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "file"
-                ],
-                "properties": {
-                  "file": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "The note the file holds",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/NoteImportDto"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "The request was refused or failed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Turn a file into a note",
-        "tags": [
-          "fluxo/notes"
         ]
       }
     },
@@ -10328,6 +10404,316 @@
         "summary": "Save a free tool result into the signed-in Fluxo account",
         "tags": [
           "fluxo/tools"
+        ]
+      }
+    },
+    "/public/fluxo/sets/by-slug/{slug}": {
+      "get": {
+        "description": "The current version of an official set, as the site reads it while it builds. Errors carry a `code`: fluxo_sets.set_unknown (404).",
+        "operationId": "PublicSetsController_bySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSetDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read an official Fluxo set by its slug",
+        "tags": [
+          "public/fluxo/sets"
+        ]
+      }
+    },
+    "/public/fluxo/sets/{setId}": {
+      "get": {
+        "description": "The set as the site and the app show it: its title, space, topics, decks and cards. Without `v` the current version; with `v` that version, which never changes once published. Errors carry a `code`: fluxo_sets.set_unknown (404), fluxo_sets.version_unknown (404).",
+        "operationId": "PublicSetsController_byId",
+        "parameters": [
+          {
+            "name": "setId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSetDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Read a published Fluxo set",
+        "tags": [
+          "public/fluxo/sets"
+        ]
+      }
+    },
+    "/admin/fluxo/sets/by-slug/{slug}": {
+      "put": {
+        "description": "Creates the set under its slug, or adds a version when the content changed. The same content (by hash) adds nothing and returns the current version. Versions are never changed or deleted. Needs an admin session or the x-api-key header.",
+        "operationId": "AdminSetsController_publish",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishSetBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The version the set is at",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishedSetDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish an official Fluxo set",
+        "tags": [
+          "admin/fluxo/sets"
+        ]
+      }
+    },
+    "/fluxo/sets/{setId}/room": {
+      "get": {
+        "description": "Whether the account saved the set already (and where), how many topics the set has, whether a new space fits the plan and how many notes are left. The app chooses from it: a new space or a folder of a space, a note per topic or one note. Errors carry a `code`: fluxo_sets.set_unknown (404), fluxo_sets.version_unknown (404), fluxo_sets.not_fluxo (403).",
+        "operationId": "SetSaveController_room",
+        "parameters": [
+          {
+            "name": "setId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "name": "v",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 9007199254740991,
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The room the set needs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetRoomDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "What saving a set takes in the signed-in account",
+        "tags": [
+          "fluxo/sets"
+        ]
+      }
+    },
+    "/fluxo/sets/{setId}/save": {
+      "post": {
+        "description": "Copies the set through sync: a space of its own (or a folder of the chosen space when no new space fits), a note per topic (or one note with a section per topic) holding its decks, and a review planned for the next day. Saving a set again opens what was saved (`reused`); when that was deleted, the set is saved anew under new ids. Errors carry a `code`: fluxo_sets.set_unknown (404), fluxo_sets.version_unknown (404), fluxo_sets.space_unknown (404), fluxo_sets.spaces_full (409), fluxo_sets.notes_full (409), fluxo_sets.no_notes_left (409), fluxo_sets.not_fluxo (403).",
+        "operationId": "SetSaveController_save",
+        "parameters": [
+          {
+            "name": "setId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSetBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the set was saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSetDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Save a public set into the signed-in Fluxo account",
+        "tags": [
+          "fluxo/sets"
+        ]
+      }
+    },
+    "/public/fluxo/sets/official": {
+      "get": {
+        "description": "Every deck Fluxo publishes on its site, in the form the site renders it, with the catalog set it saves into. A deck not verified yet has no set. The site pulls this list while it is developed (`npm run sync:sets`), never while it builds.",
+        "operationId": "OfficialSetsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The decks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialSetsDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the official Fluxo decks",
+        "tags": [
+          "public/fluxo/sets"
         ]
       }
     },
@@ -48825,150 +49211,78 @@
           "wallet"
         ]
       },
-      "SpaceSuggestionRequestDto": {
+      "FileFlashcardsDto": {
         "type": "object",
         "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 2000
-          }
-        },
-        "required": [
-          "text"
-        ]
-      },
-      "SpaceSuggestionDto": {
-        "type": "object",
-        "properties": {
-          "spaceId": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "title": {
+            "type": "string"
           },
-          "confidence": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-          }
-        },
-        "required": [
-          "spaceId",
-          "confidence"
-        ]
-      },
-      "FirstNoteSpaceRequestDto": {
-        "type": "object",
-        "properties": {
-          "text": {
-            "type": "string",
-            "maxLength": 2000
-          },
-          "spaces": {
-            "maxItems": 10,
+          "cards": {
+            "minItems": 1,
+            "maxItems": 20,
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "key": {
+                "front": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 32
+                  "maxLength": 600
                 },
-                "name": {
+                "back": {
                   "type": "string",
                   "minLength": 1,
-                  "maxLength": 60
+                  "maxLength": 600
                 }
               },
               "required": [
-                "key",
-                "name"
+                "front",
+                "back"
               ]
             }
           },
-          "locale": {
-            "anyOf": [
-              {
+          "truncated": {
+            "type": "boolean"
+          },
+          "wallet": {
+            "type": "object",
+            "properties": {
+              "plan": {
                 "type": "string",
-                "minLength": 2,
-                "maxLength": 35
+                "enum": [
+                  "free",
+                  "boost"
+                ]
               },
-              {
-                "type": "null"
+              "balance": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "allowance": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "renewsAt": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               }
+            },
+            "required": [
+              "plan",
+              "balance",
+              "allowance",
+              "renewsAt"
             ]
           }
         },
         "required": [
-          "text",
-          "spaces",
-          "locale"
-        ]
-      },
-      "FirstNoteSpaceDto": {
-        "type": "object",
-        "properties": {
-          "kind": {
-            "type": "string",
-            "enum": [
-              "existing",
-              "new",
-              "none"
-            ]
-          },
-          "key": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "emoji": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "title": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 200
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "kind",
-          "key",
-          "name",
-          "emoji",
-          "title"
+          "title",
+          "cards",
+          "truncated",
+          "wallet"
         ]
       },
       "NoteImportDto__schema0": {
@@ -51258,6 +51572,232 @@
             "required": [
               "type"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "children": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/NoteImportDto__schema0"
+                }
+              },
+              "type": {
+                "type": "string",
+                "const": "flashcards"
+              },
+              "props": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "autoFlip": {
+                    "type": "boolean"
+                  },
+                  "shuffle": {
+                    "type": "boolean"
+                  },
+                  "front": {
+                    "type": "string",
+                    "enum": [
+                      "term",
+                      "definition"
+                    ]
+                  },
+                  "origin": {
+                    "type": "string",
+                    "maxLength": 300
+                  }
+                }
+              },
+              "content": {
+                "type": "object",
+                "properties": {
+                  "v": {
+                    "type": "number",
+                    "const": 1
+                  },
+                  "cards": {
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "term": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "image": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "fileId": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 20000
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 20000
+                                    }
+                                  },
+                                  "required": [
+                                    "fileId"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "url": {
+                                      "type": "string",
+                                      "maxLength": 1500,
+                                      "format": "uri"
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 20000
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 20000
+                                    }
+                                  },
+                                  "required": [
+                                    "url"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ]
+                        },
+                        "definition": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 600
+                            },
+                            "image": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "fileId": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 64
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 20000
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 20000
+                                    }
+                                  },
+                                  "required": [
+                                    "fileId"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "url": {
+                                      "type": "string",
+                                      "maxLength": 1500,
+                                      "format": "uri"
+                                    },
+                                    "width": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 20000
+                                    },
+                                    "height": {
+                                      "type": "integer",
+                                      "exclusiveMinimum": 0,
+                                      "maximum": 20000
+                                    }
+                                  },
+                                  "required": [
+                                    "url"
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ]
+                        },
+                        "origin": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            },
+                            "hash": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 64
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "hash"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "term",
+                        "definition"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "v",
+                  "cards"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
           }
         ]
       },
@@ -51313,6 +51853,152 @@
           "format",
           "blocks",
           "characters"
+        ]
+      },
+      "SpaceSuggestionRequestDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "SpaceSuggestionDto": {
+        "type": "object",
+        "properties": {
+          "spaceId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "confidence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        },
+        "required": [
+          "spaceId",
+          "confidence"
+        ]
+      },
+      "FirstNoteSpaceRequestDto": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "spaces": {
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                }
+              },
+              "required": [
+                "key",
+                "name"
+              ]
+            }
+          },
+          "locale": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 35
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "text",
+          "spaces",
+          "locale"
+        ]
+      },
+      "FirstNoteSpaceDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "existing",
+              "new",
+              "none"
+            ]
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "emoji": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "key",
+          "name",
+          "emoji",
+          "title"
         ]
       },
       "ChatRequestDto": {
@@ -51761,6 +52447,989 @@
           "noteId",
           "kinds",
           "reused"
+        ]
+      },
+      "PublicSetDto": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-z0-9][a-z0-9-]*$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "flashcards"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "language": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 16
+              },
+              "space": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "emoji": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16
+                  }
+                },
+                "required": [
+                  "name",
+                  "emoji"
+                ]
+              },
+              "folders": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[\\w.-]+$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title"
+                  ]
+                }
+              },
+              "topics": {
+                "minItems": 1,
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[\\w.-]+$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "folder": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[\\w.-]+$"
+                    },
+                    "intro": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "decks": {
+                      "minItems": 1,
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[\\w.-]+$"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "cards": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "pattern": "^[\\w.-]+$"
+                                },
+                                "term": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "image": {
+                                      "type": "object",
+                                      "properties": {
+                                        "url": {
+                                          "type": "string",
+                                          "maxLength": 1500,
+                                          "format": "uri"
+                                        },
+                                        "width": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 20000
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 20000
+                                        }
+                                      },
+                                      "required": [
+                                        "url",
+                                        "width",
+                                        "height"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "text"
+                                  ]
+                                },
+                                "definition": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 600
+                                    },
+                                    "image": {
+                                      "type": "object",
+                                      "properties": {
+                                        "url": {
+                                          "type": "string",
+                                          "maxLength": 1500,
+                                          "format": "uri"
+                                        },
+                                        "width": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 20000
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 20000
+                                        }
+                                      },
+                                      "required": [
+                                        "url",
+                                        "width",
+                                        "height"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "text"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "term",
+                                "definition"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "title",
+                          "cards"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "decks"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "title",
+              "language",
+              "space",
+              "topics"
+            ]
+          }
+        },
+        "required": [
+          "setId",
+          "slug",
+          "kind",
+          "version",
+          "contentHash",
+          "content"
+        ]
+      },
+      "PublishSetBodyDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "flashcards"
+            ]
+          },
+          "content": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "language": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 16
+              },
+              "space": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "emoji": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16
+                  }
+                },
+                "required": [
+                  "name",
+                  "emoji"
+                ]
+              },
+              "folders": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[\\w.-]+$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title"
+                  ]
+                }
+              },
+              "topics": {
+                "minItems": 1,
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[\\w.-]+$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "folder": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[\\w.-]+$"
+                    },
+                    "intro": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 2000
+                    },
+                    "decks": {
+                      "minItems": 1,
+                      "maxItems": 10,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64,
+                            "pattern": "^[\\w.-]+$"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "cards": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 64,
+                                  "pattern": "^[\\w.-]+$"
+                                },
+                                "term": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    "image": {
+                                      "type": "object",
+                                      "properties": {
+                                        "url": {
+                                          "type": "string",
+                                          "maxLength": 1500,
+                                          "format": "uri"
+                                        },
+                                        "width": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 20000
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 20000
+                                        }
+                                      },
+                                      "required": [
+                                        "url",
+                                        "width",
+                                        "height"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "text"
+                                  ]
+                                },
+                                "definition": {
+                                  "type": "object",
+                                  "properties": {
+                                    "text": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 600
+                                    },
+                                    "image": {
+                                      "type": "object",
+                                      "properties": {
+                                        "url": {
+                                          "type": "string",
+                                          "maxLength": 1500,
+                                          "format": "uri"
+                                        },
+                                        "width": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 20000
+                                        },
+                                        "height": {
+                                          "type": "integer",
+                                          "exclusiveMinimum": 0,
+                                          "maximum": 20000
+                                        }
+                                      },
+                                      "required": [
+                                        "url",
+                                        "width",
+                                        "height"
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "text"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "term",
+                                "definition"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "title",
+                          "cards"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title",
+                    "decks"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "title",
+              "language",
+              "space",
+              "topics"
+            ]
+          }
+        },
+        "required": [
+          "kind",
+          "content"
+        ]
+      },
+      "PublishedSetDto": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "created": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "setId",
+          "version",
+          "created"
+        ]
+      },
+      "SetRoomDto": {
+        "type": "object",
+        "properties": {
+          "saved": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "setId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "spaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "folderId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "notes",
+                      "compact"
+                    ]
+                  },
+                  "noteIds": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    }
+                  },
+                  "firstDeck": {
+                    "type": "object",
+                    "properties": {
+                      "noteId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "blockId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "noteId",
+                      "blockId"
+                    ]
+                  },
+                  "reused": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "setId",
+                  "version",
+                  "spaceId",
+                  "folderId",
+                  "layout",
+                  "noteIds",
+                  "firstDeck",
+                  "reused"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topics": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "spaceRoom": {
+            "type": "boolean"
+          },
+          "notesLeft": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "saved",
+          "topics",
+          "spaceRoom",
+          "notesLeft"
+        ]
+      },
+      "SaveSetBodyDto": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "into": {
+            "default": {
+              "kind": "space"
+            },
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "space"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "folder"
+                  },
+                  "spaceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  }
+                },
+                "required": [
+                  "kind",
+                  "spaceId"
+                ]
+              }
+            ]
+          },
+          "layout": {
+            "default": "notes",
+            "type": "string",
+            "enum": [
+              "notes",
+              "compact"
+            ]
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "SavedSetDto": {
+        "type": "object",
+        "properties": {
+          "setId": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "spaceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "folderId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "layout": {
+            "type": "string",
+            "enum": [
+              "notes",
+              "compact"
+            ]
+          },
+          "noteIds": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            }
+          },
+          "firstDeck": {
+            "type": "object",
+            "properties": {
+              "noteId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "blockId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              }
+            },
+            "required": [
+              "noteId",
+              "blockId"
+            ]
+          },
+          "reused": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "setId",
+          "version",
+          "spaceId",
+          "folderId",
+          "layout",
+          "noteIds",
+          "firstDeck",
+          "reused"
+        ]
+      },
+      "OfficialSetsDto": {
+        "type": "object",
+        "properties": {
+          "decks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "deck": {
+                  "type": "object",
+                  "properties": {
+                    "slug": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9-]+$"
+                    },
+                    "version": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "subject": {
+                      "type": "string",
+                      "enum": [
+                        "history",
+                        "ukrainian",
+                        "math",
+                        "english",
+                        "literature",
+                        "biology",
+                        "geography",
+                        "physics",
+                        "chemistry",
+                        "german",
+                        "french",
+                        "spanish"
+                      ]
+                    },
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "date",
+                        "person",
+                        "stress",
+                        "formula",
+                        "verb",
+                        "pair"
+                      ]
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "source": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "url": {
+                          "type": "string",
+                          "format": "uri"
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "url"
+                      ]
+                    },
+                    "verifiedAt": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "topics": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "key": {
+                            "type": "string",
+                            "pattern": "^[a-z0-9-]+$"
+                          },
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "range": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "items": {
+                            "minItems": 1,
+                            "maxItems": 20,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "pattern": "^[a-z0-9-]+$"
+                                },
+                                "front": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "back": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "extra": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                },
+                                "hint": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 200
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "front",
+                                "back"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "key",
+                          "title",
+                          "range",
+                          "items"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "slug",
+                    "version",
+                    "subject",
+                    "kind",
+                    "title",
+                    "source",
+                    "verifiedAt",
+                    "topics"
+                  ]
+                },
+                "set": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "setId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "setId",
+                        "version"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "deck",
+                "set"
+              ]
+            }
+          }
+        },
+        "required": [
+          "decks"
         ]
       },
       "RegisterSpaceDto": {
@@ -52798,9 +54467,17 @@
           "locale": {
             "type": "string",
             "enum": [
-              "uk",
               "en",
-              "de"
+              "uk",
+              "pl",
+              "de",
+              "fr",
+              "es",
+              "sv",
+              "pt",
+              "cs",
+              "nb",
+              "nl"
             ]
           },
           "defaultCurrency": {
@@ -52954,9 +54631,17 @@
               "locale": {
                 "type": "string",
                 "enum": [
-                  "uk",
                   "en",
-                  "de"
+                  "uk",
+                  "pl",
+                  "de",
+                  "fr",
+                  "es",
+                  "sv",
+                  "pt",
+                  "cs",
+                  "nb",
+                  "nl"
                 ]
               },
               "defaultCurrency": {
@@ -54046,6 +55731,13 @@
           "fluxo_import.too_many_pages",
           "fluxo_import.unreadable",
           "fluxo_import.unsupported_type",
+          "fluxo_sets.no_notes_left",
+          "fluxo_sets.not_fluxo",
+          "fluxo_sets.notes_full",
+          "fluxo_sets.set_unknown",
+          "fluxo_sets.space_unknown",
+          "fluxo_sets.spaces_full",
+          "fluxo_sets.version_unknown",
           "fluxo_tools.ai_unavailable",
           "fluxo_tools.busy",
           "fluxo_tools.draft_expired",
