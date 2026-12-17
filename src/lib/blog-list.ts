@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
-import type { LocaleKey } from "../config/site";
+import type { KitLocale, LocaleKey } from "../config/site";
 
 // Card model consumed by the blog index UI.
 export type BlogCard = {
@@ -25,7 +25,7 @@ const CATEGORY_BY_PAGETYPE: Record<string, string> = {
   template: "Template",
 };
 
-const CATEGORY_BY_PAGETYPE_LOCALIZED: Record<LocaleKey, Record<string, string>> = {
+const CATEGORY_BY_PAGETYPE_LOCALIZED: Record<KitLocale, Record<string, string>> = {
   en: CATEGORY_BY_PAGETYPE,
   uk: {
     how_to: "Практика",
@@ -64,7 +64,7 @@ const CATEGORY_BY_PAGETYPE_LOCALIZED: Record<LocaleKey, Record<string, string>> 
   },
 };
 
-const READTIME_SUFFIX: Record<LocaleKey, string> = {
+const READTIME_SUFFIX: Record<KitLocale, string> = {
   en: "min read",
   uk: "хв читання",
   de: "Min. Lesezeit",
@@ -73,7 +73,7 @@ const READTIME_SUFFIX: Record<LocaleKey, string> = {
   pl: "min czytania",
 };
 
-const DATE_LOCALE: Record<LocaleKey, string> = {
+const DATE_LOCALE: Record<KitLocale, string> = {
   en: "en-US",
   uk: "uk-UA",
   de: "de-DE",

@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
-import { absoluteUrl, siteConfig, supportedLocales, xDefaultPath, type LocaleKey } from "../config/site";
+import { absoluteUrl, blogLocales, siteConfig, supportedLocales, xDefaultPath, type LocaleKey } from "../config/site";
 import { SUPPORT_PATH } from "../lib/support";
 
 const localePath = (l: LocaleKey, slug: string): string =>
@@ -8,9 +8,11 @@ const localePath = (l: LocaleKey, slug: string): string =>
 const blogIndexPath = (l: LocaleKey): string =>
   l === "en" ? "/blog/" : `/${l}/blog/`;
 
-const alternateLinks = (hrefFor: (locale: (typeof supportedLocales)[number]) => string, xDefaultHref: string) =>
+type SiteLocale = (typeof supportedLocales)[number];
+
+const alternateLinks = (hrefFor: (locale: SiteLocale) => string, xDefaultHref: string, locales: readonly SiteLocale[] = supportedLocales) =>
   [
-    ...supportedLocales.map(
+    ...locales.map(
       (alternate) => `    <xhtml:link rel="alternate" hreflang="${alternate.hreflang}" href="${hrefFor(alternate)}" />`,
     ),
     `    <xhtml:link rel="alternate" hreflang="x-default" href="${xDefaultHref}" />`,
@@ -195,7 +197,8 @@ ${e.altBlock}${e.image ? `\n${e.image}` : ""}
   // Blog index pages (hub URLs). Only emit for locales that actually have posts.
   const indexAltHrefFor = (locale: (typeof supportedLocales)[number]): string =>
     absoluteUrl(blogIndexPath(locale.key));
-  const indexAltBlock = alternateLinks(indexAltHrefFor, absoluteUrl("/blog/"));
+  const blogIndexLocales = supportedLocales.filter((locale) => (blogLocales as readonly string[]).includes(locale.key));
+  const indexAltBlock = alternateLinks(indexAltHrefFor, absoluteUrl("/blog/"), blogIndexLocales);
   const blogIndexUrls = supportedLocales
     .map((locale) => {
       const freshest = localeFreshest.get(locale.key);
