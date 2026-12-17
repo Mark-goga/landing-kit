@@ -48,6 +48,8 @@ const localeLangMap: Record<LocaleKey, string> = {
   uk: "uk-UA",
   es: "es-ES",
   de: "de-DE",
+  fr: "fr-FR",
+  pl: "pl-PL",
 };
 
 export function buildBlogRss(args: BuildBlogRssArgs): Response {

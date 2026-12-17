@@ -48,6 +48,20 @@ const CATEGORY_BY_PAGETYPE_LOCALIZED: Record<LocaleKey, Record<string, string>> 
     video_summary: "Resumen de vídeo",
     template: "Plantilla",
   },
+  fr: {
+    how_to: "Méthode",
+    comparison: "Comparatif",
+    concept: "Concept",
+    video_summary: "Résumé vidéo",
+    template: "Modèle",
+  },
+  pl: {
+    how_to: "Poradnik",
+    comparison: "Porównanie",
+    concept: "Koncepcja",
+    video_summary: "Podsumowanie wideo",
+    template: "Szablon",
+  },
 };
 
 const READTIME_SUFFIX: Record<LocaleKey, string> = {
@@ -55,6 +69,8 @@ const READTIME_SUFFIX: Record<LocaleKey, string> = {
   uk: "хв читання",
   de: "Min. Lesezeit",
   es: "min de lectura",
+  fr: "min de lecture",
+  pl: "min czytania",
 };
 
 const DATE_LOCALE: Record<LocaleKey, string> = {
@@ -62,6 +78,8 @@ const DATE_LOCALE: Record<LocaleKey, string> = {
   uk: "uk-UA",
   de: "de-DE",
   es: "es-ES",
+  fr: "fr-FR",
+  pl: "pl-PL",
 };
 
 const formatDate = (iso: string, locale: LocaleKey): string => {

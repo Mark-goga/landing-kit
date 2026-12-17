@@ -53253,6 +53253,36 @@
                       "exclusiveMinimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "language": {
+                      "default": "uk",
+                      "type": "string",
+                      "enum": [
+                        "en",
+                        "uk",
+                        "pl",
+                        "de",
+                        "fr",
+                        "pt",
+                        "cs",
+                        "sv",
+                        "nb",
+                        "es",
+                        "nl"
+                      ]
+                    },
+                    "exam": {
+                      "default": "НМТ",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 24
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "subject": {
                       "type": "string",
                       "enum": [
@@ -53267,7 +53297,8 @@
                         "chemistry",
                         "german",
                         "french",
-                        "spanish"
+                        "spanish",
+                        "latin"
                       ]
                     },
                     "kind": {

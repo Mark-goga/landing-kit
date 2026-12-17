@@ -4,7 +4,7 @@
 // Visual brand tokens (theme color, favicons, OG image, font URL) live in the
 // landing's own `@site/config/brand.ts` — they are not env-driven because each
 // landing configures them once and rarely changes them.
-export type LocaleKey = "en" | "uk" | "es" | "de";
+export type LocaleKey = "en" | "uk" | "es" | "de" | "fr" | "pl";
 
 const requiredEnv = (key: string) => {
   const value = import.meta.env?.[key] ?? process.env[key];
@@ -70,6 +70,16 @@ export const supportedLocales = [
     key: "de",
     hreflang: "de",
     path: "/de/",
+  },
+  {
+    key: "fr",
+    hreflang: "fr",
+    path: "/fr/",
+  },
+  {
+    key: "pl",
+    hreflang: "pl",
+    path: "/pl/",
   },
 ] as const;
 
