@@ -50,6 +50,7 @@ const localeLangMap: Record<KitLocale, string> = {
   de: "de-DE",
   fr: "fr-FR",
   pl: "pl-PL",
+  cs: "cs-CZ",
 };
 
 export function buildBlogRss(args: BuildBlogRssArgs): Response {
