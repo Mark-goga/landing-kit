@@ -614,7 +614,7 @@ export const rebuildControllerCompleteBody = zod.object({
   "files": zod.array(zod.object({
   "draftId": zod.uuid().regex(rebuildControllerCompleteBodyFilesItemDraftIdRegExp),
   "path": zod.string().min(1)
-})).min(1).max(rebuildControllerCompleteBodyFilesMax)
+})).max(rebuildControllerCompleteBodyFilesMax)
 })
 
 export const rebuildControllerCompleteResponseIdRegExp = new RegExp('^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$');

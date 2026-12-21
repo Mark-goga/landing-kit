@@ -1,11 +1,9 @@
 import { getCollection, type CollectionEntry } from "astro:content";
-import { absoluteUrl, siteConfig, supportedLocales, type LocaleKey } from "../../../config/site";
+import { absoluteUrl, blogLocales, siteConfig, type LocaleKey } from "../../../config/site";
 import { buildBlogRss } from "../../../lib/build-blog-rss";
 
 export function getStaticPaths() {
-  return supportedLocales
-    .filter((locale) => locale.key !== "en")
-    .map((locale) => ({ params: { locale: locale.key } }));
+  return blogLocales.filter((locale) => locale !== "en").map((locale) => ({ params: { locale } }));
 }
 
 interface Props {}

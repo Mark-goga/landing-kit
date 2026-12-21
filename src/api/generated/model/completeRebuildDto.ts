@@ -17,9 +17,6 @@ export interface CompleteRebuildDto {
    * @pattern ^[0-9a-fA-F]{40}$
    */
   gitCommitSha: string;
-  /**
-   * @minItems 1
-   * @maxItems 1000
-   */
+  /** @maxItems 1000 */
   files: CompleteRebuildDtoFilesItem[];
 }

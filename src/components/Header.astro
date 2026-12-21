@@ -83,7 +83,7 @@ const signIn = content.header.signIn;
         )}
         <ThemeToggle />
         {signIn && (
-          <a href={signIn.href} class="header-login" data-web-app-link data-clarity-event={signIn.clarityEvent}>
+          <a href={signIn.href} class="header-login" data-web-app-link data-web-app-entry data-clarity-event={signIn.clarityEvent}>
             {signIn.label}
           </a>
         )}
@@ -105,6 +105,18 @@ const signIn = content.header.signIn;
   </div>
 
   <script>
+    import { appPathOf, requestWebAppEntry } from "../lib/web-app-auth";
+
+    // "Log in" opens the page's sign-in dialog when it has one (WebAppAuthDialog), which sends
+    // a visitor the web app already knows straight in, and is a plain link into the web app
+    // otherwise.
+    document.querySelectorAll<HTMLAnchorElement>("a[data-web-app-entry]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        const entry = { mode: "signIn", next: appPathOf(link.href), from: link.dataset.from ?? "header-sign-in" } as const;
+        if (requestWebAppEntry(entry)) event.preventDefault();
+      });
+    });
+
     const header = document.querySelector('header')!;
     const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 80);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -148,7 +160,7 @@ const signIn = content.header.signIn;
         ))
       }
       {signIn && (
-        <a href={signIn.href} class="nav-link" data-web-app-link data-clarity-event={signIn.clarityEvent}>
+        <a href={signIn.href} class="nav-link" data-web-app-link data-web-app-entry data-from="mobile-menu" data-clarity-event={signIn.clarityEvent}>
           {signIn.label}
         </a>
       )}

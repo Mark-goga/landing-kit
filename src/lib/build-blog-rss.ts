@@ -1,5 +1,5 @@
 import type { CollectionEntry } from "astro:content";
-import { absoluteUrl, type LocaleKey } from "../config/site";
+import { absoluteUrl, type KitLocale, type LocaleKey } from "../config/site";
 
 interface BuildBlogRssArgs {
   locale: LocaleKey;
@@ -43,11 +43,15 @@ const parseDate = (raw: string | undefined): Date => {
   return Number.isNaN(d.getTime()) ? new Date(0) : d;
 };
 
-const localeLangMap: Record<LocaleKey, string> = {
+const localeLangMap: Record<KitLocale, string> = {
   en: "en-US",
   uk: "uk-UA",
   es: "es-ES",
   de: "de-DE",
+  fr: "fr-FR",
+  pl: "pl-PL",
+  cs: "cs-CZ",
+  nl: "nl-NL",
 };
 
 export function buildBlogRss(args: BuildBlogRssArgs): Response {

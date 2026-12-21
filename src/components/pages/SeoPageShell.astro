@@ -1,0 +1,59 @@
+---
+// The shell of every registry page (src/lib/pages/page-registry.ts): the site header and footer,
+// hreflang and the language switcher from the page's group, its OG cover and its JSON-LD.
+import PageLayout from "../../layouts/PageLayout.astro";
+import Header from "../Header.astro";
+import Footer from "../Footer.astro";
+import LeadModal from "../LeadModal.astro";
+import { landingContent, localeMeta, type LanguageOption } from "@site/data/locales";
+import { storeLinks } from "@site/config/stores";
+import { absoluteUrl, siteConfig, type LocaleKey } from "../../config/site";
+import { withBrandSuffix } from "../../lib/page-title";
+import { type PageEntry, pageAlternates, pageTranslations } from "../../lib/pages/page-registry";
+
+interface Props {
+  page: PageEntry<LocaleKey>;
+  pages: readonly PageEntry<LocaleKey>[];
+  title: string;
+  description: string;
+  jsonLd?: Record<string, unknown>;
+  mainClass?: string;
+}
+
+const { page, pages, title, description, jsonLd, mainClass } = Astro.props;
+const locale = page.locale;
+const content = landingContent[locale];
+const translations = Object.entries(pageTranslations(pages, page)) as [LocaleKey, string][];
+const languageNav: LanguageOption[] = translations.map(([key, href]) => ({
+  locale: key,
+  code: localeMeta[key].code,
+  name: localeMeta[key].name,
+  href,
+}));
+const alternates = pageAlternates(pages, page, absoluteUrl);
+const cover = page.cover ? `/assets/covers/${page.cover}.png` : undefined;
+---
+
+<PageLayout
+  title={withBrandSuffix(title, siteConfig.name)}
+  description={description}
+  canonicalPath={page.path}
+  routePath={page.path}
+  lang={locale}
+  robots="index, follow"
+  alternates={alternates}
+  openGraphImage={cover}
+  openGraphImageAlt={page.coverAlt}
+  openGraphImageWidth={cover ? 1200 : undefined}
+  openGraphImageHeight={cover ? 630 : undefined}
+  openGraphImageType={cover ? "image/png" : undefined}
+  twitterCard={cover ? "summary_large_image" : "summary"}
+>
+  <Header content={content} routePath={page.path} languageNav={languageNav} />
+  <main class={mainClass}>
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, "\\u003c")} />}
+    <slot />
+  </main>
+  <Footer content={content} routePath={page.path} />
+  <LeadModal content={content} routePath={page.path} storeLinks={storeLinks} />
+</PageLayout>

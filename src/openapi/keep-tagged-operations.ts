@@ -4,7 +4,7 @@
 
 type Json = unknown;
 type Spec = {
-  paths?: Record<string, Record<string, { tags?: string[] } | undefined>>;
+  paths?: Record<string, Record<string, { tags?: string[]; operationId?: string } | undefined>>;
   components?: { schemas?: Record<string, Json> };
   [key: string]: unknown;
 };
@@ -40,14 +40,16 @@ const closure = (start: Set<string>, schemas: Record<string, Json>): Set<string>
   return reached;
 };
 
-export const keepTaggedOperations =
-  (tag: string) =>
+type Operation = { tags?: string[]; operationId?: string };
+
+const keepOperationsWhere =
+  (keep: (operation: Operation) => boolean) =>
   <T extends object>(input: T): T => {
     const spec = input as Spec;
     const paths = Object.fromEntries(
       Object.entries(spec.paths ?? {}).flatMap(([route, operations]) => {
         const kept = Object.fromEntries(
-          Object.entries(operations).filter(([, operation]) => operation?.tags?.includes(tag)),
+          Object.entries(operations).filter(([, operation]) => operation !== undefined && keep(operation)),
         );
         return Object.keys(kept).length > 0 ? [[route, kept]] : [];
       }),
@@ -63,3 +65,11 @@ export const keepTaggedOperations =
       },
     } as T;
   };
+
+export const keepTaggedOperations = (tag: string) =>
+  keepOperationsWhere((operation) => operation.tags?.includes(tag) ?? false);
+
+// Only the named operations: a landing that calls a few operations of a large tag (auth)
+// would otherwise ship the schemas of all of them.
+export const keepOperations = (operationIds: readonly string[]) =>
+  keepOperationsWhere((operation) => operationIds.includes(operation.operationId ?? ""));

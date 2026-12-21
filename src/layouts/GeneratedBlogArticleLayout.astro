@@ -13,7 +13,7 @@ import PerspectiveCallout from "../components/article/PerspectiveCallout.astro";
 import PullQuote from "../components/article/PullQuote.astro";
 import MidCta from "../components/article/MidCta.astro";
 import ComparisonTable from "../components/article/ComparisonTable.astro";
-import { siteConfig, absoluteUrl, supportedLocales, type LocaleKey } from "../config/site";
+import { siteConfig, absoluteUrl, supportedLocales, type KitLocale, type LocaleKey } from "../config/site";
 import { landingContent, localeMeta, type LanguageOption } from "@site/data/locales";
 import { withBrandSuffix } from "../lib/page-title";
 import { wordCount, articleBodyExcerpt } from "../lib/article-body";
@@ -107,11 +107,15 @@ const heroImageAbsolute = data.heroImage ? absoluteUrl(data.heroImage) : undefin
 const ogCoverPath = data.locale === "en"
   ? `/assets/covers/${data.slug}.png`
   : `/assets/covers/${data.slug}-${data.locale}.png`;
-const generatedHeroAltPrefix: Record<LocaleKey, string> = {
+const generatedHeroAltPrefix: Record<KitLocale, string> = {
   en: "Illustration for",
   uk: "Ілюстрація до",
   es: "Ilustración para",
   de: "Illustration für",
+  fr: "Illustration pour",
+  pl: "Ilustracja do",
+  cs: "Ilustrace k",
+  nl: "Illustratie bij",
 };
 const generatedHeroAlt = `${generatedHeroAltPrefix[locale]}: ${data.title}`;
 
@@ -291,6 +295,8 @@ const howToSchema = howToSteps.length >= 2
           <a class="btn-primary" href={data.importUrl}>Use this template</a>
         </section>
       )}
+
+      <slot name="article-end" />
 
       {data.faq.length > 0 && (
         <section class="article-faq" aria-labelledby="faq-title">

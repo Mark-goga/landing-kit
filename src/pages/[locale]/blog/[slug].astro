@@ -24,4 +24,6 @@ export async function getStaticPaths() {
 const { entry, translations, storeLinks } = Astro.props as Props;
 ---
 
-<GeneratedBlogArticleLayout entry={entry} translations={translations} storeLinks={storeLinks} />
+<GeneratedBlogArticleLayout entry={entry} translations={translations} storeLinks={storeLinks}>
+  <slot name="article-end" slot="article-end" />
+</GeneratedBlogArticleLayout>

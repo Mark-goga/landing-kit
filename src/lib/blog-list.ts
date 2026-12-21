@@ -1,5 +1,5 @@
 import { getCollection, type CollectionEntry } from "astro:content";
-import type { LocaleKey } from "../config/site";
+import type { KitLocale, LocaleKey } from "../config/site";
 
 // Card model consumed by the blog index UI.
 export type BlogCard = {
@@ -25,7 +25,7 @@ const CATEGORY_BY_PAGETYPE: Record<string, string> = {
   template: "Template",
 };
 
-const CATEGORY_BY_PAGETYPE_LOCALIZED: Record<LocaleKey, Record<string, string>> = {
+const CATEGORY_BY_PAGETYPE_LOCALIZED: Record<KitLocale, Record<string, string>> = {
   en: CATEGORY_BY_PAGETYPE,
   uk: {
     how_to: "Практика",
@@ -48,20 +48,56 @@ const CATEGORY_BY_PAGETYPE_LOCALIZED: Record<LocaleKey, Record<string, string>> 
     video_summary: "Resumen de vídeo",
     template: "Plantilla",
   },
+  fr: {
+    how_to: "Méthode",
+    comparison: "Comparatif",
+    concept: "Concept",
+    video_summary: "Résumé vidéo",
+    template: "Modèle",
+  },
+  pl: {
+    how_to: "Poradnik",
+    comparison: "Porównanie",
+    concept: "Koncepcja",
+    video_summary: "Podsumowanie wideo",
+    template: "Szablon",
+  },
+  cs: {
+    how_to: "Návod",
+    comparison: "Srovnání",
+    concept: "Pojem",
+    video_summary: "Shrnutí videa",
+    template: "Šablona",
+  },
+  nl: {
+    how_to: "Handleiding",
+    comparison: "Vergelijking",
+    concept: "Begrip",
+    video_summary: "Videosamenvatting",
+    template: "Sjabloon",
+  },
 };
 
-const READTIME_SUFFIX: Record<LocaleKey, string> = {
+const READTIME_SUFFIX: Record<KitLocale, string> = {
   en: "min read",
   uk: "хв читання",
   de: "Min. Lesezeit",
   es: "min de lectura",
+  fr: "min de lecture",
+  pl: "min czytania",
+  cs: "min čtení",
+  nl: "min lezen",
 };
 
-const DATE_LOCALE: Record<LocaleKey, string> = {
+const DATE_LOCALE: Record<KitLocale, string> = {
   en: "en-US",
   uk: "uk-UA",
   de: "de-DE",
   es: "es-ES",
+  fr: "fr-FR",
+  pl: "pl-PL",
+  cs: "cs-CZ",
+  nl: "nl-NL",
 };
 
 const formatDate = (iso: string, locale: LocaleKey): string => {

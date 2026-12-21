@@ -1,10 +1,9 @@
 ---
 import BlogIndexLayout from "../../../layouts/BlogIndexLayout.astro";
-import type { LocaleKey } from "../../../config/site";
+import { blogLocales, type LocaleKey } from "../../../config/site";
 
 export async function getStaticPaths() {
-  const nonEnglishLocales: LocaleKey[] = ["uk", "es", "de"];
-  return nonEnglishLocales.map((locale) => ({
+  return blogLocales.filter((locale) => locale !== "en").map((locale) => ({
     params: { locale },
     props: { locale },
   }));

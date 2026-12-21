@@ -4,7 +4,16 @@
 // Visual brand tokens (theme color, favicons, OG image, font URL) live in the
 // landing's own `@site/config/brand.ts` — they are not env-driven because each
 // landing configures them once and rarely changes them.
-export type LocaleKey = "en" | "uk" | "es" | "de";
+import { blogLocales, siteLocales } from "@site/config/locales";
+
+// The languages the kit has its own words for (blog list, RSS, Open Graph). A landing offers any
+// subset of them; a new language is added here once, with its words in those tables.
+export type KitLocale = "en" | "uk" | "es" | "de" | "fr" | "pl" | "cs" | "nl";
+
+// The languages of this landing.
+export type LocaleKey = (typeof siteLocales)[number];
+
+export { blogLocales };
 
 const requiredEnv = (key: string) => {
   const value = import.meta.env?.[key] ?? process.env[key];
@@ -50,28 +59,16 @@ export const pageAssetUrl = (pagePath: string, assetPath: string) => {
   return `${prefix}${normalizeAssetPath(assetPath)}`;
 };
 
-export const supportedLocales = [
-  {
-    key: "en",
-    hreflang: "en",
-    path: "/",
-  },
-  {
-    key: "uk",
-    hreflang: "uk",
-    path: "/uk/",
-  },
-  {
-    key: "es",
-    hreflang: "es",
-    path: "/es/",
-  },
-  {
-    key: "de",
-    hreflang: "de",
-    path: "/de/",
-  },
-] as const;
+// Every landing names its own languages in `@site/config/locales.ts` (`siteLocales`, and the
+// ones with a blog in `blogLocales`). Only those get pages, sitemap entries, hreflang and a place
+// in the language switcher, so a language added here for one landing never shows up on another.
+export const supportedLocales = siteLocales.map((key) => ({
+  key,
+  hreflang: key,
+  path: key === "en" ? "/" : `/${key}/`,
+}));
+
+export const isSiteLocale = (value: string): value is LocaleKey => (siteLocales as readonly string[]).includes(value);
 
 export const xDefaultPath = "/";
 
