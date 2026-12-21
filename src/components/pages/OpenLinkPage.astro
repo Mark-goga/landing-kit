@@ -1,0 +1,190 @@
+---
+// The site's answer to an app link (`/open/<code>`) when the app is not installed: the code
+// stays visible, the store buttons carry it (Google Play hands it to the app as the install
+// referrer), and a phone that has the app opens it by its own scheme. The page is one static
+// file; the host rewrites every /open/<code> to it and the script reads the code from the path.
+import PageLayout from "../../layouts/PageLayout.astro";
+import Header from "../Header.astro";
+import Footer from "../Footer.astro";
+import { landingContent, landingLanguageNav } from "@site/data/locales";
+import { storeLinks } from "@site/config/stores";
+import { siteConfig, type LocaleKey } from "../../config/site";
+
+export interface OpenLinkLabels {
+  title: string;
+  lead: string;
+  codeLabel: string;
+  openApp: string;
+  appStore: string;
+  googlePlay: string;
+  laterHint: string;
+  desktopHint: string;
+  invalidTitle: string;
+  invalidLead: string;
+}
+
+interface Props {
+  locale: LocaleKey;
+  labels: OpenLinkLabels;
+  appScheme: string;
+  referrerKey: string;
+  campaign: Record<string, string>;
+}
+
+const { locale, labels, appScheme, referrerKey, campaign } = Astro.props;
+const content = landingContent[locale];
+const config = JSON.stringify({ appScheme, referrerKey, campaign, googlePlay: storeLinks.googlePlay, appStore: storeLinks.appStore });
+---
+
+<PageLayout title={`${labels.title} — ${siteConfig.name}`} description={labels.lead} canonicalPath="/open/" routePath="/open/" lang={locale} robots="noindex, follow">
+  <Header content={content} routePath="/open/" languageNav={landingLanguageNav()} />
+  <main class="olp" data-open-link data-config={config}>
+    <section class="olp-card" data-olp-valid hidden>
+      <h1 class="olp-title">{labels.title}</h1>
+      <p class="olp-lead">{labels.lead}</p>
+      <p class="olp-code-label">{labels.codeLabel}</p>
+      <p class="olp-code" data-olp-code></p>
+      <div class="olp-qr" data-olp-qr hidden></div>
+      <p class="olp-hint" data-olp-desktop hidden>{labels.desktopHint}</p>
+      <div class="olp-actions">
+        <a class="btn-primary olp-open" data-olp-open hidden>{labels.openApp}</a>
+        <a class="olp-store" data-olp-appstore rel="noopener">{labels.appStore}</a>
+        <a class="olp-store" data-olp-play rel="noopener">{labels.googlePlay}</a>
+      </div>
+      <p class="olp-hint">{labels.laterHint}</p>
+    </section>
+    <section class="olp-card" data-olp-invalid hidden>
+      <h1 class="olp-title">{labels.invalidTitle}</h1>
+      <p class="olp-lead">{labels.invalidLead}</p>
+    </section>
+  </main>
+  <Footer content={content} routePath="/open/" />
+</PageLayout>
+
+<script>
+  import qrcode from "qrcode-generator";
+  import { openCodeOfPath, openDeviceOf, playStoreLink } from "../../lib/pages/open-in-app";
+
+  type Config = {
+    appScheme: string;
+    referrerKey: string;
+    campaign: Record<string, string>;
+    googlePlay: string;
+    appStore: string;
+  };
+
+  const root = document.querySelector<HTMLElement>("[data-open-link]");
+  if (root) {
+    const config = JSON.parse(root.dataset.config ?? "{}") as Config;
+    const find = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-olp-${name}]`);
+    const code = openCodeOfPath(window.location.pathname);
+    const valid = find("valid");
+    const invalid = find("invalid");
+    if (!code) {
+      if (invalid) invalid.hidden = false;
+    } else if (valid) {
+      valid.hidden = false;
+      const device = openDeviceOf(navigator.userAgent, navigator.maxTouchPoints);
+      const codeText = find("code");
+      if (codeText) codeText.textContent = code;
+      const play = find<HTMLAnchorElement>("play");
+      if (play) play.href = playStoreLink(config.googlePlay, config.referrerKey, code, config.campaign);
+      const appStore = find<HTMLAnchorElement>("appstore");
+      if (appStore) appStore.href = config.appStore;
+      if (device === "ios" && play) play.hidden = true;
+      if (device === "android" && appStore) appStore.hidden = true;
+      const open = find<HTMLAnchorElement>("open");
+      if (open && device !== "desktop") {
+        open.href = `${config.appScheme}${code}`;
+        open.hidden = false;
+      }
+      if (device === "desktop") {
+        const qr = find("qr");
+        const hint = find("desktop");
+        if (qr) {
+          const image = qrcode(0, "M");
+          image.addData(window.location.href);
+          image.make();
+          qr.innerHTML = image.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+          qr.hidden = false;
+        }
+        if (hint) hint.hidden = false;
+      }
+    }
+  }
+</script>
+
+<style>
+  .olp {
+    display: grid;
+    place-items: center;
+    min-height: 70vh;
+    padding: 120px 20px 80px;
+  }
+  .olp-card {
+    width: min(480px, 100%);
+    display: grid;
+    gap: 14px;
+    justify-items: center;
+    padding: 32px 24px;
+    border-radius: var(--radius-card, 24px);
+    background: var(--card-bg, rgba(255, 255, 255, 0.04));
+    border: 1px solid var(--line, rgba(255, 255, 255, 0.08));
+    text-align: center;
+  }
+  .olp-card[hidden] {
+    display: none;
+  }
+  .olp-title {
+    margin: 0;
+    color: var(--text, #ededef);
+    font-size: clamp(24px, 4vw, 32px);
+    line-height: 1.15;
+  }
+  .olp-lead,
+  .olp-hint,
+  .olp-code-label {
+    margin: 0;
+    color: var(--muted, #a09fa6);
+    line-height: 1.45;
+  }
+  .olp-code {
+    margin: 0;
+    color: var(--text, #ededef);
+    font: 700 34px/1.1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.2em;
+  }
+  .olp-qr {
+    width: 168px;
+    height: 168px;
+    padding: 8px;
+    border-radius: 14px;
+    background: #fff;
+  }
+  .olp-qr :global(svg) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .olp-actions {
+    width: 100%;
+    display: grid;
+    gap: 10px;
+  }
+  .olp-actions [hidden] {
+    display: none;
+  }
+  .olp-open {
+    display: block;
+    text-align: center;
+  }
+  .olp-store {
+    display: block;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: var(--btn-secondary-bg, rgba(255, 255, 255, 0.08));
+    color: var(--btn-text, #ededef);
+    text-decoration: none;
+    font-weight: 500;
+  }
+</style>
