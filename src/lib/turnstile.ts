@@ -11,6 +11,9 @@ const loadedApi = (): TurnstileApi | undefined => Reflect.get(window, "turnstile
 
 const SCRIPT_URL = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
 
+/** How long a check may stay silent before the button gives up; a check that asks the visitor to act has no limit here. */
+const SILENT_LIMIT_MS = 20_000;
+
 let loading: Promise<TurnstileApi> | null = null;
 
 const loadApi = (): Promise<TurnstileApi> => {
@@ -37,6 +40,19 @@ const loadApi = (): Promise<TurnstileApi> => {
 export const createTurnstile = (siteKey: string, container: HTMLElement) => {
   let widget: string | null = null;
   let pending: { resolve: (token: string) => void; reject: (error: Error) => void } | null = null;
+  let silence: ReturnType<typeof setTimeout> | undefined;
+
+  const succeed = (token: string) => {
+    clearTimeout(silence);
+    pending?.resolve(token);
+    pending = null;
+  };
+
+  const fail = (reason: string) => {
+    clearTimeout(silence);
+    pending?.reject(new Error(reason));
+    pending = null;
+  };
 
   const ensureWidget = async (): Promise<{ api: TurnstileApi; widget: string }> => {
     const api = await loadApi();
@@ -44,14 +60,11 @@ export const createTurnstile = (siteKey: string, container: HTMLElement) => {
       sitekey: siteKey,
       execution: "execute",
       appearance: "interaction-only",
-      callback: (token: string) => {
-        pending?.resolve(token);
-        pending = null;
-      },
-      "error-callback": () => {
-        pending?.reject(new Error("turnstile error"));
-        pending = null;
-      },
+      callback: succeed,
+      "error-callback": () => fail("turnstile error"),
+      "timeout-callback": () => fail("turnstile timed out"),
+      "unsupported-callback": () => fail("turnstile does not support this browser"),
+      "before-interactive-callback": () => clearTimeout(silence),
     });
     return { api, widget };
   };
@@ -66,6 +79,8 @@ export const createTurnstile = (siteKey: string, container: HTMLElement) => {
       const token = new Promise<string>((resolve, reject) => {
         pending = { resolve, reject };
       });
+      clearTimeout(silence);
+      silence = setTimeout(() => fail("turnstile gave no answer"), SILENT_LIMIT_MS);
       api.reset(id);
       api.execute(id);
       return token;
