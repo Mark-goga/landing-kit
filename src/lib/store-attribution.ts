@@ -9,7 +9,16 @@
  *
  * The campaign is kept in sessionStorage for the visit, so a visitor who opens a
  * blog post first and the store second still carries it.
+ *
+ * An SEO page (one with `data-seo-campaign` on `<html>`, see lib/pages/seo-links.ts) gives
+ * its own campaign to a visitor whose visit starts there. The page the visit started on keeps it:
+ * later SEO pages, Download and the home page all carry the first one, and a visit that started on
+ * a page without a campaign (home, blog) stays without one. Only a tracked link opened later
+ * (`utm_*` in the URL) replaces it. For an SEO campaign the phone's own store button leads through `/go/<slug>/`, which counts the
+ * click and opens the store with the same campaign.
  */
+import { goPath } from "./pages/seo-links.ts";
+import { detectPlatform, type Platform } from "./platform.ts";
 
 export type StoreCampaign = {
   source: string;
@@ -19,14 +28,31 @@ export type StoreCampaign = {
 
 export const CAMPAIGN_STORAGE_KEY = "store-campaign";
 
+/** What the storage holds for a visit that started on a page without a campaign. */
+export const UNMARKED_VISIT = "none";
+
+const SITE_SOURCE = "site";
+
 /** App Store Connect keeps at most 40 characters of a campaign token. */
 const CAMPAIGN_VALUE = /^[A-Za-z0-9._-]{1,40}$/;
 
 /** Marks a link into the landing's web app, whatever host it lives on. */
 export const WEB_APP_LINK_SELECTOR = "a[data-web-app-link]";
 
+/** Marks a link that only cites a store page (a source, a list of reviews): it stays as written. */
+export const STORE_SOURCE_ATTRIBUTE = "data-store-source";
+
+/** The attribute of `<html>` that names the campaign of an SEO page. */
+export const SEO_CAMPAIGN_ATTRIBUTE = "data-seo-campaign";
+
+const SEO_SOURCE = "seo";
+
 const APP_STORE_HOST = "apps.apple.com";
 const GOOGLE_PLAY_HOST = "play.google.com";
+
+const STORE_LINK_SELECTOR = [APP_STORE_HOST, GOOGLE_PLAY_HOST]
+  .map((host) => `a[href*="${host}"]:not([${STORE_SOURCE_ATTRIBUTE}])`)
+  .join(", ");
 
 const cleanValue = (value: string | null): string | null => {
   const trimmed = value?.trim() ?? "";
@@ -92,44 +118,106 @@ export function withWebAppCampaign(href: string, campaign: StoreCampaign): strin
   return url.toString();
 }
 
+/** The site's own app in the stores (`storeLinks` of `@site/config/stores`). */
+export type OwnListing = { readonly appStore: string; readonly googlePlay: string };
+
+/** What tells one app from another in a store link: `id123` in the App Store, `?id=` in Google Play. */
+const appOf = (href: string): string | null => {
+  if (!URL.canParse(href)) return null;
+  const url = new URL(href);
+  const host = url.hostname.toLowerCase();
+  if (host === APP_STORE_HOST) return /\/(id\d+)/.exec(url.pathname)?.[1] ?? null;
+  return host === GOOGLE_PLAY_HOST ? url.searchParams.get("id") : null;
+};
+
+/** Whether the link opens the site's own app; links to other apps are never touched. */
+export function isOwnListing(href: string, own: OwnListing): boolean {
+  const app = appOf(href);
+  return app !== null && (app === appOf(own.appStore) || app === appOf(own.googlePlay));
+}
+
+/** The campaign of the SEO page itself, or null on any other page. */
+export function campaignFromPage(slug: string | null): StoreCampaign | null {
+  const campaign = cleanValue(slug);
+  return campaign ? { source: SEO_SOURCE, medium: "organic", campaign } : null;
+}
+
+/** The link that counts the click first, for the store of the visitor's phone; null for others. */
+export function countedStoreLink(href: string, campaign: StoreCampaign, platform: Platform, origin: string): string | null {
+  if (campaign.source !== SEO_SOURCE || !URL.canParse(href)) return null;
+  const host = new URL(href).hostname.toLowerCase();
+  const own = (platform === "ios" && host === APP_STORE_HOST) || (platform === "android" && host === GOOGLE_PLAY_HOST);
+  return own ? new URL(goPath(campaign.campaign), origin).toString() : null;
+}
+
 type AttributionWindow = {
-  location: { search: string };
+  location: { search: string; origin: string };
   sessionStorage: Pick<Storage, "getItem" | "setItem">;
 };
 
 type AttributionDocument = {
+  documentElement: { getAttribute: (name: string) => string | null };
   querySelectorAll: (selector: string) => ArrayLike<{ href: string }>;
 };
 
+const readStored = (win: Pick<AttributionWindow, "sessionStorage">): string | null => {
+  try {
+    return win.sessionStorage.getItem(CAMPAIGN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+};
+
 /**
- * Reads the campaign from the URL (remembering it for the visit) or from the visit
- * so far, and rewrites every store link on the page. Returns the campaign applied.
+ * The campaign of the visit as `utm_*` values, for a code the visitor takes into the app (a deck, a
+ * plan): the app cannot ask an iPhone where its user came from, the code can tell. A visit that
+ * started on a page without a campaign says so, or the backend would credit the page of the code.
+ */
+export function visitUtm(win: Pick<AttributionWindow, "sessionStorage">): Record<string, string> | undefined {
+  const stored = readStored(win);
+  if (stored === UNMARKED_VISIT) return { utm_source: SITE_SOURCE, utm_campaign: UNMARKED_VISIT };
+  const campaign = campaignFromStorage(stored);
+  if (!campaign) return undefined;
+  return {
+    utm_source: campaign.source,
+    ...(campaign.medium ? { utm_medium: campaign.medium } : {}),
+    utm_campaign: campaign.campaign,
+  };
+}
+
+const remember = (win: AttributionWindow, campaign: StoreCampaign | null): void => {
+  try {
+    win.sessionStorage.setItem(CAMPAIGN_STORAGE_KEY, campaign ? JSON.stringify(campaign) : UNMARKED_VISIT);
+  } catch {
+    // Storage can be off (private mode); the links on this page are still rewritten.
+  }
+};
+
+/**
+ * Finds the campaign of the visit (the URL's, else the one the visit started with, else this SEO
+ * page's), remembers it and rewrites every link on the page to the
+ * site's own app. Returns the campaign applied.
  */
 export function applyStoreAttribution(
   win: AttributionWindow,
   doc: AttributionDocument,
+  own: OwnListing,
+  platform: Platform = detectPlatform(),
 ): StoreCampaign | null {
-  const fromUrl = campaignFromSearch(win.location.search);
-  if (fromUrl) {
-    try {
-      win.sessionStorage.setItem(CAMPAIGN_STORAGE_KEY, JSON.stringify(fromUrl));
-    } catch {
-      // Storage can be off (private mode); the links on this page are still rewritten.
-    }
-  }
-  let stored: string | null = null;
-  try {
-    stored = win.sessionStorage.getItem(CAMPAIGN_STORAGE_KEY);
-  } catch {
-    stored = null;
-  }
-  const campaign = fromUrl ?? campaignFromStorage(stored);
+  const stored = readStored(win);
+  const started =
+    stored === UNMARKED_VISIT
+      ? null
+      : (campaignFromStorage(stored) ?? campaignFromPage(doc.documentElement.getAttribute(SEO_CAMPAIGN_ATTRIBUTE)));
+  const campaign = campaignFromSearch(win.location.search) ?? started;
+  remember(win, campaign);
   if (!campaign) return null;
-  Array.from(
-    doc.querySelectorAll(`a[href*="${APP_STORE_HOST}"], a[href*="${GOOGLE_PLAY_HOST}"]`),
-  ).forEach((anchor) => {
-    anchor.href = withStoreCampaign(anchor.href, campaign);
-  });
+  Array.from(doc.querySelectorAll(STORE_LINK_SELECTOR))
+    .filter((anchor) => isOwnListing(anchor.href, own))
+    .forEach((anchor) => {
+      anchor.href =
+        countedStoreLink(anchor.href, campaign, platform, win.location.origin) ?? withStoreCampaign(anchor.href, campaign);
+    });
   Array.from(doc.querySelectorAll(WEB_APP_LINK_SELECTOR)).forEach((anchor) => {
     anchor.href = withWebAppCampaign(anchor.href, campaign);
   });

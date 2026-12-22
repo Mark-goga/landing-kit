@@ -1,12 +1,14 @@
 ---
 // The shell of every registry page (src/lib/pages/page-registry.ts): the site header and footer,
-// hreflang and the language switcher from the page's group, its OG cover and its JSON-LD.
+// hreflang and the language switcher from the page's group, its OG cover, its JSON-LD and the
+// campaign of its store buttons (@site/data/seo-links.ts).
 import PageLayout from "../../layouts/PageLayout.astro";
 import Header from "../Header.astro";
 import Footer from "../Footer.astro";
 import LeadModal from "../LeadModal.astro";
 import { landingContent, localeMeta, type LanguageOption } from "@site/data/locales";
 import { storeLinks } from "@site/config/stores";
+import { seoCampaign } from "@site/data/seo-links";
 import { absoluteUrl, siteConfig, type LocaleKey } from "../../config/site";
 import { withBrandSuffix } from "../../lib/page-title";
 import { type PageEntry, pageAlternates, pageTranslations } from "../../lib/pages/page-registry";
@@ -39,6 +41,7 @@ const cover = page.cover ? `/assets/covers/${page.cover}.png` : undefined;
   description={description}
   canonicalPath={page.path}
   routePath={page.path}
+  seoCampaign={seoCampaign(page.path)}
   lang={locale}
   robots="index, follow"
   alternates={alternates}

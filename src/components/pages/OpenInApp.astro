@@ -58,6 +58,7 @@ const config = JSON.stringify({ endpoint, body, rememberKey, labels, siteKey: si
     rememberedLink,
     rememberLink,
   } from "../../lib/pages/open-in-app";
+  import { visitUtm } from "../../lib/store-attribution";
   import { createTurnstile } from "../../lib/turnstile";
 
   type Config = {
@@ -122,7 +123,7 @@ const config = JSON.stringify({ endpoint, body, rememberKey, labels, siteKey: si
       label.textContent = config.labels.opening;
       try {
         const turnstileToken = await turnstile.token();
-        const link = await createOpenLink(config.endpoint, { ...config.body, params, turnstileToken });
+        const link = await createOpenLink(config.endpoint, { ...config.body, utm: visitUtm(window), params, turnstileToken });
         rememberLink(localStorage, config.rememberKey, link, paramsKey);
         show(link);
       } catch {

@@ -43,6 +43,9 @@ export default defineConfig({
 
 - `src/config/site.ts` — thin re-export of `@kit/config/site`
 - `src/data/locales.ts` — must satisfy `LandingContent` shape
+- `src/config/stores.ts` — `storeLinks`: the site's own app in both stores. Only links to this app get a campaign
+- `src/data/seo-links.ts` — for a site with SEO pages (`components/pages/*`): `seoLinks` (one `/go` link per group of
+  pages) and `seoCampaign(path)`. `npm run links:publish` (`scripts/seo-links-publish.ts`) sends them to the backend
 - `src/content.config.ts` — re-export kit content collections schema
 - `src/pages/*.astro` — thin stubs importing kit pages (cookies, privacy, blog/[slug], etc.)
 
@@ -130,3 +133,12 @@ git submodule update --init --recursive
 ```
 
 Or clone with `--recurse-submodules` from the start.
+
+## Workflows a landing calls
+
+| Workflow | When | What |
+|---|---|---|
+| `catalog.yml` | push to main, pull request | publishes the official decks or blueprints and the `/go` links of the SEO pages |
+| `index-now.yml` | Vercel's `vercel.deployment.success` | sends the pages a deploy changed to Bing and the other IndexNow engines |
+
+`npm run indexnow -- --dry-run` prints what would be sent. The key is `public/<32 hex characters>.txt`.

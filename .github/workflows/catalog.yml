@@ -1,0 +1,111 @@
+name: Official catalog and SEO links (reusable)
+
+# Called by each landing's own `.github/workflows/catalog.yml`. The landing's files are the
+# official catalog of its app (Fluxo decks, Dzing blueprints): a pull request only plans what
+# would change in production; a push to main plans, then publishes. A destructive change (a
+# removal, a changed language or family, an update dropping over 30% of the parts) stops the
+# run before anything is written; run the landing's workflow by hand with allowDestructive once
+# the plan above it is what you want.
+#
+# The `links` job does the same for the /go links of the landing's SEO pages (links:plan,
+# links:publish); a removed link is its only destructive change.
+on:
+  workflow_call:
+    inputs:
+      publish:
+        description: "Publish after the plan (false: plan only)"
+        required: true
+        type: boolean
+      allowDestructive:
+        description: "Also apply destructive changes"
+        required: false
+        type: boolean
+        default: false
+      nodeVersion:
+        description: "Node major version to use on the runner"
+        required: false
+        type: string
+        default: "22"
+    secrets:
+      BACKEND_URL:
+        required: true
+      CATALOG_PUBLISH_KEY:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: official-catalog-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      CATALOG_API_URL: ${{ secrets.BACKEND_URL }}
+      CATALOG_PUBLISH_KEY: ${{ secrets.CATALOG_PUBLISH_KEY }}
+    steps:
+      - name: Checkout + submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.nodeVersion }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Plan
+        run: npm run --silent catalog:plan
+
+      - name: Publish
+        if: ${{ inputs.publish }}
+        env:
+          ALLOW_DESTRUCTIVE: ${{ inputs.allowDestructive }}
+        run: |
+          if [ "$ALLOW_DESTRUCTIVE" = "true" ]; then
+            npm run --silent catalog:publish -- --allow-destructive
+          else
+            npm run --silent catalog:publish
+          fi
+
+  links:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: seo-links-${{ github.repository }}
+      cancel-in-progress: false
+    env:
+      CATALOG_API_URL: ${{ secrets.BACKEND_URL }}
+      CATALOG_PUBLISH_KEY: ${{ secrets.CATALOG_PUBLISH_KEY }}
+    steps:
+      - name: Checkout + submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.nodeVersion }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Plan
+        run: npm run --silent links:plan
+
+      - name: Publish
+        if: ${{ inputs.publish }}
+        env:
+          ALLOW_DESTRUCTIVE: ${{ inputs.allowDestructive }}
+        run: |
+          if [ "$ALLOW_DESTRUCTIVE" = "true" ]; then
+            npm run --silent links:publish -- --allow-destructive
+          else
+            npm run --silent links:publish
+          fi

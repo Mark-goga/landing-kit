@@ -31,6 +31,8 @@ interface Props {
     tags?: string[];
   };
   surface?: "default" | "muted";
+  /** The slug of the page's /go link (lib/pages/seo-links.ts), on SEO pages only. */
+  seoCampaign?: string;
 }
 
 const {
@@ -52,6 +54,7 @@ const {
   authorName,
   articleMeta,
   surface = "default",
+  seoCampaign,
 } = Astro.props;
 
 const canonicalUrl = absoluteUrl(canonicalPath);
@@ -65,6 +68,7 @@ const ogLocaleMap: Record<string, string> = {
   pl: "pl_PL",
   cs: "cs_CZ",
   nl: "nl_NL",
+  pt: "pt_PT",
 };
 const ogLocale = ogLocaleMap[lang] ?? ogLocaleMap.en;
 const ogLocaleAlternates = alternates
@@ -75,7 +79,7 @@ const scriptPath = pageAssetUrl(routePath, siteConfig.scriptPath);
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} data-seo-campaign={seoCampaign}>
   <head>
     {baseHref && <base href={baseHref} />}
     <TrackingScripts />

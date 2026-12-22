@@ -1,0 +1,54 @@
+name: IndexNow (reusable)
+
+# Called by each landing's own `.github/workflows/index-now.yml` once Vercel has a new production
+# deployment. Reads the live sitemap, compares every page with the last run and tells the
+# IndexNow search engines (Bing first: ChatGPT searches with it) which pages are new, changed or
+# gone. The last run's page hashes live in the Actions cache; without them every page is sent once.
+on:
+  workflow_call:
+    inputs:
+      nodeVersion:
+        description: "Node major version to use on the runner"
+        required: false
+        type: string
+        default: "22"
+
+permissions:
+  contents: read
+
+jobs:
+  index-now:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: index-now-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout + submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.nodeVersion }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Restore the last run's page hashes
+        uses: actions/cache/restore@v4
+        with:
+          path: .indexnow
+          key: index-now-${{ github.run_id }}
+          restore-keys: index-now-
+
+      - name: Send the changed pages
+        run: npm run --silent indexnow
+
+      - name: Keep the page hashes
+        uses: actions/cache/save@v4
+        with:
+          path: .indexnow
+          key: index-now-${{ github.run_id }}

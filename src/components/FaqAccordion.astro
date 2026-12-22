@@ -5,7 +5,7 @@ export type FaqAccordionItem = {
 };
 
 interface Props {
-  items: FaqAccordionItem[];
+  items: readonly FaqAccordionItem[];
 }
 
 const { items } = Astro.props;

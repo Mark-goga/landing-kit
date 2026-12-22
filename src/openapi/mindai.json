@@ -10645,6 +10645,124 @@
         ]
       }
     },
+    "/admin/catalog/official/{app}": {
+      "get": {
+        "description": "Every item the app's official shelf published under a slug, with its current version; removed ones are marked. Needs the x-catalog-key header (CATALOG_PUBLISH_KEY), which only the sites’ publishing pipeline and the stand hold.",
+        "operationId": "OfficialCatalogController_list",
+        "parameters": [
+          {
+            "name": "x-catalog-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fluxo",
+                "dzing"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialListDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The official items of an app",
+        "tags": [
+          "admin/catalog/official"
+        ]
+      }
+    },
+    "/admin/catalog/official/{app}/slugs": {
+      "put": {
+        "description": "Removes the published items whose slug the site no longer has: they leave the catalog, their versions and the copies people saved stay. A removal is destructive and needs allowDestructive. Needs the x-catalog-key header (CATALOG_PUBLISH_KEY), which only the sites’ publishing pipeline and the stand hold.",
+        "operationId": "OfficialCatalogController_putSlugs",
+        "parameters": [
+          {
+            "name": "x-catalog-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "app",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fluxo",
+                "dzing"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutOfficialSlugsBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What was removed, or with dryRun what would be",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialReportDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Declare every slug of the official items",
+        "tags": [
+          "admin/catalog/official"
+        ]
+      }
+    },
     "/admin/fluxo/sets/by-slug/{slug}": {
       "put": {
         "description": "Creates the set under its slug, or adds a version when the content changed. The same content (by hash) adds nothing and returns the current version. Versions are never changed or deleted. Needs an admin session or the x-api-key header.",
@@ -10705,18 +10823,37 @@
         ]
       }
     },
-    "/public/fluxo/sets/official": {
-      "get": {
-        "description": "Every deck Fluxo publishes on its site, in the form the site renders it, with the catalog set it saves into. A deck not verified yet has no set. The site pulls this list while it is developed (`npm run sync:sets`), never while it builds.",
-        "operationId": "OfficialSetsController_list",
-        "parameters": [],
+    "/admin/fluxo/sets/official/items": {
+      "put": {
+        "description": "The site sends the decks it has, in batches; each one is created, gets a new version when its content changed, or stays as it is. Versions are only added, never changed. Every item is checked by the app’s schema and compiled every way the app opens it (each place and layout of a deck, the smallest, default and largest income of a blueprint in each currency); one failing item fails the request with catalog.official_invalid (400) and its problems, and nothing is written. A destructive change (a changed language or family, an update that drops over 30% of the parts) blocks the request unless allowDestructive is set. Needs the x-catalog-key header (CATALOG_PUBLISH_KEY), which only the sites’ publishing pipeline and the stand hold.",
+        "operationId": "OfficialSetsController_putItems",
+        "parameters": [
+          {
+            "name": "x-catalog-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutOfficialDecksBodyDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "The decks",
+            "description": "What changed, or with dryRun what would change",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OfficialSetsDto"
+                  "$ref": "#/components/schemas/OfficialReportDto"
                 }
               }
             }
@@ -10732,9 +10869,9 @@
             }
           }
         },
-        "summary": "List the official Fluxo decks",
+        "summary": "Declare a batch of official decks",
         "tags": [
-          "public/fluxo/sets"
+          "admin/fluxo/sets/official"
         ]
       }
     },
@@ -11223,6 +11360,58 @@
         "summary": "List the official Dzing blueprints",
         "tags": [
           "public/dzing/blueprints"
+        ]
+      }
+    },
+    "/admin/dzing/blueprints/official/items": {
+      "put": {
+        "description": "The site sends the blueprints it has, in batches; each one is created, gets a new version when its content changed, or stays as it is. Versions are only added, never changed. Every item is checked by the app’s schema and compiled every way the app opens it (each place and layout of a deck, the smallest, default and largest income of a blueprint in each currency); one failing item fails the request with catalog.official_invalid (400) and its problems, and nothing is written. A destructive change (a changed language or family, an update that drops over 30% of the parts) blocks the request unless allowDestructive is set. Needs the x-catalog-key header (CATALOG_PUBLISH_KEY), which only the sites’ publishing pipeline and the stand hold.",
+        "operationId": "OfficialBlueprintsItemsController_putItems",
+        "parameters": [
+          {
+            "name": "x-catalog-key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutOfficialBlueprintsBodyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What changed, or with dryRun what would change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfficialReportDto"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "The request was refused or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Declare a batch of official blueprints",
+        "tags": [
+          "admin/dzing/blueprints/official"
         ]
       }
     }
@@ -53060,6 +53249,77 @@
             ],
             "description": "The ids the records got when the person last added this item (any version), so the app opens or reuses them"
           },
+          "landing": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "primary": {
+                    "type": "object",
+                    "properties": {
+                      "screen": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "params": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      }
+                    },
+                    "required": [
+                      "screen",
+                      "params"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "secondary": {
+                    "type": "object",
+                    "properties": {
+                      "screen": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "params": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 128
+                        }
+                      }
+                    },
+                    "required": [
+                      "screen",
+                      "params"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false,
+                "description": "Where each action led when the person added the item, its refs filled with ids"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where each action led when the person added this version; null when not added"
+          },
           "expiresAt": {
             "type": "string",
             "format": "date-time",
@@ -53079,6 +53339,7 @@
           "reuse",
           "added",
           "savedRefs",
+          "landing",
           "expiresAt"
         ]
       },
@@ -53597,15 +53858,21 @@
               "type": "object",
               "properties": {
                 "feature": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
                 },
                 "entity": {
-                  "type": "string"
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
                 },
                 "where": {
                   "type": "object",
                   "propertyNames": {
-                    "type": "string"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
                   },
                   "additionalProperties": {
                     "anyOf": [
@@ -53625,7 +53892,8 @@
               "required": [
                 "feature",
                 "entity"
-              ]
+              ],
+              "additionalProperties": false
             }
           },
           "overflow": {
@@ -53671,14 +53939,247 @@
             },
             "additionalProperties": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 120
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
+          },
+          "landing": {
+            "type": "object",
+            "properties": {
+              "primary": {
+                "type": "object",
+                "properties": {
+                  "screen": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "params": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  }
+                },
+                "required": [
+                  "screen",
+                  "params"
+                ],
+                "additionalProperties": false
+              },
+              "secondary": {
+                "type": "object",
+                "properties": {
+                  "screen": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "params": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    }
+                  }
+                },
+                "required": [
+                  "screen",
+                  "params"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false,
+            "description": "Where each action led when the person added the item, its refs filled with ids"
           }
         },
         "required": [
           "code",
           "refs"
+        ]
+      },
+      "OfficialListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "removed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "slug",
+                "itemId",
+                "version",
+                "removed"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "PutOfficialSlugsBodyDto": {
+        "type": "object",
+        "properties": {
+          "slugs": {
+            "maxItems": 10000,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "description": "Every slug the site has: a published item missing here is removed"
+          },
+          "dryRun": {
+            "default": false,
+            "description": "Only plan: say what would change and write nothing",
+            "type": "boolean"
+          },
+          "allowDestructive": {
+            "default": false,
+            "description": "Also apply removals, a changed language or family, and updates that drop over 30% of the parts; without it they block the whole request",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slugs"
+        ]
+      },
+      "OfficialReportDto": {
+        "type": "object",
+        "properties": {
+          "applied": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string",
+                  "enum": [
+                    "create",
+                    "update",
+                    "same",
+                    "remove"
+                  ]
+                },
+                "itemId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "version": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "added": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "dropped": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "changed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "parts": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "destructive": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "slug",
+                "action",
+                "itemId",
+                "version",
+                "added",
+                "dropped",
+                "changed",
+                "parts",
+                "destructive"
+              ]
+            }
+          }
+        },
+        "required": [
+          "applied",
+          "blocked",
+          "changes"
         ]
       },
       "PublishSetBodyDto": {
@@ -53936,234 +54437,212 @@
           "created"
         ]
       },
-      "OfficialSetsDto": {
+      "PutOfficialDecksBodyDto": {
         "type": "object",
         "properties": {
-          "decks": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 40,
             "type": "array",
             "items": {
               "type": "object",
               "properties": {
-                "deck": {
-                  "type": "object",
-                  "properties": {
-                    "slug": {
-                      "type": "string",
-                      "pattern": "^[a-z0-9-]+$"
-                    },
-                    "version": {
-                      "type": "integer",
-                      "exclusiveMinimum": 0,
-                      "maximum": 9007199254740991
-                    },
-                    "language": {
-                      "default": "uk",
-                      "type": "string",
-                      "enum": [
-                        "en",
-                        "uk",
-                        "pl",
-                        "de",
-                        "fr",
-                        "pt",
-                        "cs",
-                        "sv",
-                        "nb",
-                        "es",
-                        "nl"
-                      ]
-                    },
-                    "exam": {
-                      "default": "НМТ",
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 24
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "subject": {
-                      "type": "string",
-                      "enum": [
-                        "history",
-                        "ukrainian",
-                        "math",
-                        "english",
-                        "literature",
-                        "biology",
-                        "geography",
-                        "physics",
-                        "chemistry",
-                        "german",
-                        "french",
-                        "spanish",
-                        "latin"
-                      ]
-                    },
-                    "kind": {
-                      "type": "string",
-                      "enum": [
-                        "date",
-                        "person",
-                        "stress",
-                        "formula",
-                        "verb",
-                        "pair"
-                      ]
-                    },
-                    "title": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 200
-                    },
-                    "source": {
-                      "type": "object",
-                      "properties": {
-                        "label": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 200
-                        },
-                        "url": {
-                          "type": "string",
-                          "format": "uri"
-                        }
-                      },
-                      "required": [
-                        "label",
-                        "url"
-                      ]
-                    },
-                    "verifiedAt": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ]
-                    },
-                    "topics": {
-                      "minItems": 1,
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "key": {
-                            "type": "string",
-                            "pattern": "^[a-z0-9-]+$"
-                          },
-                          "title": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          "range": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 200
-                          },
-                          "items": {
-                            "minItems": 1,
-                            "maxItems": 20,
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "key": {
-                                  "type": "string",
-                                  "pattern": "^[a-z0-9-]+$"
-                                },
-                                "front": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 200
-                                },
-                                "back": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 200
-                                },
-                                "extra": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 200
-                                },
-                                "hint": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 200
-                                }
-                              },
-                              "required": [
-                                "key",
-                                "front",
-                                "back"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "key",
-                          "title",
-                          "range",
-                          "items"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "slug",
-                    "version",
-                    "subject",
-                    "kind",
-                    "title",
-                    "source",
-                    "verifiedAt",
-                    "topics"
+                "slug": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9-]+$"
+                },
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "language": {
+                  "default": "uk",
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "uk",
+                    "pl",
+                    "de",
+                    "fr",
+                    "pt",
+                    "cs",
+                    "sv",
+                    "nb",
+                    "es",
+                    "nl"
                   ]
                 },
-                "set": {
+                "exam": {
+                  "default": "НМТ",
                   "anyOf": [
                     {
-                      "type": "object",
-                      "properties": {
-                        "setId": {
-                          "type": "string",
-                          "format": "uuid",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                        },
-                        "version": {
-                          "type": "integer",
-                          "exclusiveMinimum": 0,
-                          "maximum": 9007199254740991
-                        }
-                      },
-                      "required": [
-                        "setId",
-                        "version"
-                      ]
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 24
                     },
                     {
                       "type": "null"
                     }
                   ]
+                },
+                "subject": {
+                  "type": "string",
+                  "enum": [
+                    "history",
+                    "ukrainian",
+                    "math",
+                    "english",
+                    "literature",
+                    "biology",
+                    "geography",
+                    "physics",
+                    "chemistry",
+                    "german",
+                    "french",
+                    "spanish",
+                    "latin"
+                  ]
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "date",
+                    "person",
+                    "stress",
+                    "formula",
+                    "verb",
+                    "pair"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "source": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "url": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "url"
+                  ]
+                },
+                "verifiedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "topics": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]+$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "range": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "items": {
+                        "minItems": 1,
+                        "maxItems": 20,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "key": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9-]+$"
+                            },
+                            "front": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "back": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "extra": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            "hint": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            }
+                          },
+                          "required": [
+                            "key",
+                            "front",
+                            "back"
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "title",
+                      "range",
+                      "items"
+                    ]
+                  }
                 }
               },
               "required": [
-                "deck",
-                "set"
+                "slug",
+                "version",
+                "subject",
+                "kind",
+                "title",
+                "source",
+                "verifiedAt",
+                "topics"
               ]
-            }
+            },
+            "description": "The items as the site keeps them in its files"
+          },
+          "dryRun": {
+            "default": false,
+            "description": "Only plan: say what would change and write nothing",
+            "type": "boolean"
+          },
+          "allowDestructive": {
+            "default": false,
+            "description": "Also apply removals, a changed language or family, and updates that drop over 30% of the parts; without it they block the whole request",
+            "type": "boolean"
           }
         },
         "required": [
-          "decks"
+          "items"
         ]
       },
       "RegisterSpaceDto": {
@@ -57100,6 +57579,747 @@
           "blueprints"
         ]
       },
+      "PutOfficialBlueprintsBodyDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                },
+                "schemaVersion": {
+                  "type": "number",
+                  "const": 1
+                },
+                "family": {
+                  "type": "string",
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                },
+                "language": {
+                  "type": "string",
+                  "enum": [
+                    "en",
+                    "uk",
+                    "pl",
+                    "de",
+                    "fr",
+                    "pt",
+                    "cs",
+                    "sv",
+                    "nb",
+                    "es",
+                    "nl"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "summary": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 400
+                },
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "income": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "max": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 1000000000
+                        },
+                        "default": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max",
+                        "default"
+                      ]
+                    },
+                    "currencies": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "currencies"
+                  ]
+                },
+                "categories": {
+                  "default": [],
+                  "maxItems": 24,
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "const": "seed"
+                          },
+                          "key": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9][a-z0-9-]*$"
+                          },
+                          "seed": {
+                            "type": "string",
+                            "enum": [
+                              "category_income",
+                              "category_food",
+                              "category_transport",
+                              "category_health",
+                              "category_housing",
+                              "category_entertainment",
+                              "category_subscriptions",
+                              "category_other",
+                              "category_fees",
+                              "category_education"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "key",
+                          "seed"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "source": {
+                            "type": "string",
+                            "const": "new"
+                          },
+                          "key": {
+                            "type": "string",
+                            "maxLength": 64,
+                            "pattern": "^[a-z0-9][a-z0-9-]*$"
+                          },
+                          "kind": {
+                            "default": "expense",
+                            "type": "string",
+                            "enum": [
+                              "income",
+                              "expense"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
+                          },
+                          "icon": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                          },
+                          "color": {
+                            "type": "string",
+                            "pattern": "^\\$[a-z]+\\d{1,2}$"
+                          },
+                          "subcategories": {
+                            "minItems": 1,
+                            "maxItems": 12,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "key": {
+                                  "type": "string",
+                                  "maxLength": 64,
+                                  "pattern": "^[a-z0-9][a-z0-9-]*$"
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 80
+                                },
+                                "icon": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 40
+                                },
+                                "color": {
+                                  "type": "string",
+                                  "pattern": "^\\$[a-z]+\\d{1,2}$"
+                                }
+                              },
+                              "required": [
+                                "key",
+                                "name",
+                                "icon",
+                                "color"
+                              ]
+                            }
+                          }
+                        },
+                        "required": [
+                          "source",
+                          "key",
+                          "name",
+                          "icon",
+                          "color",
+                          "subcategories"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "budgets": {
+                  "default": [],
+                  "maxItems": 24,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "category": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "amount": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "fixed"
+                              },
+                              "value": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1000000000
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "value"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "incomeShare"
+                              },
+                              "percent": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 100
+                              },
+                              "months": {
+                                "default": 1,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 120
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "percent"
+                            ]
+                          }
+                        ]
+                      },
+                      "period": {
+                        "default": "monthly",
+                        "type": "string",
+                        "enum": [
+                          "weekly",
+                          "monthly",
+                          "yearly"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "category",
+                      "amount"
+                    ]
+                  }
+                },
+                "planned": {
+                  "default": [],
+                  "maxItems": 24,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "expense",
+                          "income"
+                        ]
+                      },
+                      "onboardingKey": {
+                        "type": "string",
+                        "enum": [
+                          "rent",
+                          "mortgage",
+                          "utilities",
+                          "internet",
+                          "subscriptions",
+                          "loans",
+                          "childcare",
+                          "insurance",
+                          "gym",
+                          "taxes",
+                          "family",
+                          "business",
+                          "other",
+                          "salary",
+                          "freelance",
+                          "pension"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "subcategory": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "const": "seed"
+                              },
+                              "seed": {
+                                "type": "string",
+                                "enum": [
+                                  "sub_salary",
+                                  "sub_income_gift",
+                                  "sub_investing",
+                                  "sub_groceries",
+                                  "sub_food_delivery",
+                                  "sub_restaurant",
+                                  "sub_bar",
+                                  "sub_cafe",
+                                  "sub_public_transport",
+                                  "sub_fuel",
+                                  "sub_taxi",
+                                  "sub_car_service",
+                                  "sub_parking",
+                                  "sub_car_insurance",
+                                  "sub_pharmacy",
+                                  "sub_lab_tests",
+                                  "sub_hospital",
+                                  "sub_dentistry",
+                                  "sub_cosmetics",
+                                  "sub_fitness",
+                                  "sub_rent",
+                                  "sub_utilities",
+                                  "sub_internet",
+                                  "sub_repairs_home",
+                                  "sub_clothes",
+                                  "sub_hobby",
+                                  "sub_events",
+                                  "sub_travel",
+                                  "sub_netflix",
+                                  "sub_youtube",
+                                  "sub_spotify",
+                                  "sub_apple_music",
+                                  "sub_chatgpt",
+                                  "sub_claude",
+                                  "sub_icloud",
+                                  "sub_google_drive",
+                                  "sub_charity",
+                                  "sub_gifts",
+                                  "sub_other",
+                                  "sub_mobile",
+                                  "sub_bank_fees",
+                                  "sub_payment_processing",
+                                  "sub_transaction_fees",
+                                  "sub_business_account_fees",
+                                  "sub_courses",
+                                  "sub_certifications",
+                                  "sub_books",
+                                  "sub_conferences"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "seed"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "source": {
+                                "type": "string",
+                                "const": "blueprint"
+                              },
+                              "category": {
+                                "type": "string",
+                                "maxLength": 64,
+                                "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              },
+                              "subcategory": {
+                                "type": "string",
+                                "maxLength": 64,
+                                "pattern": "^[a-z0-9][a-z0-9-]*$"
+                              }
+                            },
+                            "required": [
+                              "source",
+                              "category",
+                              "subcategory"
+                            ]
+                          }
+                        ]
+                      },
+                      "amount": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "fixed"
+                              },
+                              "value": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1000000000
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "value"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "incomeShare"
+                              },
+                              "percent": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 100
+                              },
+                              "months": {
+                                "default": 1,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 120
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "percent"
+                            ]
+                          }
+                        ]
+                      },
+                      "frequency": {
+                        "type": "string",
+                        "enum": [
+                          "once",
+                          "daily",
+                          "weekly",
+                          "monthly",
+                          "yearly"
+                        ]
+                      },
+                      "dayOfMonth": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 31
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "kind",
+                      "name",
+                      "subcategory",
+                      "amount",
+                      "frequency",
+                      "dayOfMonth"
+                    ]
+                  }
+                },
+                "goals": {
+                  "default": [],
+                  "maxItems": 24,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "maxLength": 64,
+                        "pattern": "^[a-z0-9][a-z0-9-]*$"
+                      },
+                      "onboardingKey": {
+                        "type": "string",
+                        "enum": [
+                          "cushion",
+                          "tech",
+                          "travel",
+                          "home",
+                          "education",
+                          "car",
+                          "other"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "icon": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      "amount": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "fixed"
+                              },
+                              "value": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 1000000000
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "value"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "const": "incomeShare"
+                              },
+                              "percent": {
+                                "type": "number",
+                                "exclusiveMinimum": 0,
+                                "maximum": 100
+                              },
+                              "months": {
+                                "default": 1,
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 120
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "percent"
+                            ]
+                          }
+                        ]
+                      },
+                      "months": {
+                        "default": null,
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 120
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "name",
+                      "icon",
+                      "amount"
+                    ]
+                  }
+                },
+                "onboarding": {
+                  "type": "object",
+                  "properties": {
+                    "answers": {
+                      "default": {},
+                      "type": "object",
+                      "properties": {
+                        "source": {
+                          "type": "string",
+                          "enum": [
+                            "youtube",
+                            "tiktok",
+                            "instagram",
+                            "x",
+                            "threads",
+                            "reddit",
+                            "article_or_blog",
+                            "search",
+                            "store_search",
+                            "friends",
+                            "other"
+                          ]
+                        },
+                        "household": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "self",
+                              "partner",
+                              "kids",
+                              "parents",
+                              "undisclosed"
+                            ]
+                          }
+                        },
+                        "pets": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "cat",
+                              "dog",
+                              "other",
+                              "none"
+                            ]
+                          }
+                        },
+                        "incomeKind": {
+                          "type": "string",
+                          "enum": [
+                            "stable",
+                            "irregular",
+                            "none"
+                          ]
+                        },
+                        "incomeSources": {
+                          "minItems": 1,
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "salary",
+                              "freelance",
+                              "pension",
+                              "other"
+                            ]
+                          }
+                        },
+                        "payments": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "rent",
+                              "mortgage",
+                              "utilities",
+                              "internet",
+                              "subscriptions",
+                              "loans",
+                              "childcare",
+                              "insurance",
+                              "gym",
+                              "taxes",
+                              "family",
+                              "business",
+                              "other"
+                            ]
+                          }
+                        },
+                        "goals": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "cushion",
+                              "tech",
+                              "travel",
+                              "home",
+                              "education",
+                              "car",
+                              "other"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "schemaVersion",
+                "family",
+                "language",
+                "title",
+                "summary",
+                "params",
+                "onboarding"
+              ]
+            },
+            "description": "The items as the site keeps them in its files"
+          },
+          "dryRun": {
+            "default": false,
+            "description": "Only plan: say what would change and write nothing",
+            "type": "boolean"
+          },
+          "allowDestructive": {
+            "default": false,
+            "description": "Also apply removals, a changed language or family, and updates that drop over 30% of the parts; without it they block the whole request",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
       "ErrorCode": {
         "type": "string",
         "enum": [
@@ -57134,7 +58354,10 @@
           "catalog.draft_gone",
           "catalog.item_unknown",
           "catalog.kind_unknown",
+          "catalog.official_invalid",
           "catalog.params_invalid",
+          "catalog.publish_key_invalid",
+          "catalog.publish_key_not_configured",
           "catalog.target_invalid",
           "catalog.version_unknown",
           "catalog.wrong_app",

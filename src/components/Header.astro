@@ -18,6 +18,8 @@ const currentLanguage = languageNav.find((option) => option.locale === currentLo
 // there is nothing to switch to.
 const showLanguageSwitch = languageNav.length > 1;
 const resolveHeaderHref = (href: string) => (href.startsWith("#") && href.length > 1 ? `${content.path}${href}` : href);
+// Optional small tag next to a nav item (e.g. "New"); sites whose nav links have no badge are unaffected.
+const navBadge = (link: object): string | undefined => ("badge" in link && typeof link.badge === "string" ? link.badge : undefined);
 // Optional: a landing with a web app sets `header.signIn` (an Action pointing at its sign-in
 // screen) to show "Log in" next to the CTA and in the mobile menu.
 const signIn = content.header.signIn;
@@ -29,7 +31,19 @@ const signIn = content.header.signIn;
       <img src={logo} alt={content.footer.brandAlt} height="28" />
     </a>
     <nav class="nav">
-      {content.header.nav.map((link) => <a href={resolveHeaderHref(link.href)} class="nav-link">{link.label}</a>)}
+      {
+        content.header.nav.map((link) => (
+          <a href={resolveHeaderHref(link.href)} class="nav-link">
+            {navBadge(link) ? (
+              <span class="nav-link-tagged">
+                {link.label} <span class="nav-badge">{navBadge(link)}</span>
+              </span>
+            ) : (
+              link.label
+            )}
+          </a>
+        ))
+      }
     </nav>
     <div class="header-end">
       <div class="header-right">
@@ -132,7 +146,19 @@ const signIn = content.header.signIn;
        pinned to the bottom. -->
   <nav class="mobile-nav" id="mobileNav">
     <div class="mobile-nav-links">
-      {content.header.nav.map((link) => <a href={resolveHeaderHref(link.href)} class="nav-link">{link.label}</a>)}
+      {
+        content.header.nav.map((link) => (
+          <a href={resolveHeaderHref(link.href)} class="nav-link">
+            {navBadge(link) ? (
+              <span class="nav-link-tagged">
+                {link.label} <span class="nav-badge">{navBadge(link)}</span>
+              </span>
+            ) : (
+              link.label
+            )}
+          </a>
+        ))
+      }
       {signIn && (
         <a href={signIn.href} class="nav-link" data-web-app-link data-web-app-entry data-from="mobile-menu" data-clarity-event={signIn.clarityEvent}>
           {signIn.label}
