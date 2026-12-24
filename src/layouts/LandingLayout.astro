@@ -1,4 +1,5 @@
 ---
+import { brandTokens } from "@site/config/brand";
 import { absoluteUrl, pageAssetUrl, siteConfig, supportedLocales, xDefaultPath } from "../config/site";
 import type { LandingContent } from "@site/data/locales";
 import SeoHead from "../components/SeoHead.astro";
@@ -16,7 +17,7 @@ interface Props {
 const { content, canonicalPath, routePath } = Astro.props;
 const canonicalUrl = absoluteUrl(canonicalPath);
 const heroImageUrl = absoluteUrl(siteConfig.heroImagePath);
-const heroImagePath = pageAssetUrl(routePath, siteConfig.heroImagePath);
+const heroImagePath = pageAssetUrl(routePath, brandTokens.heroImagePath ?? siteConfig.heroImagePath);
 const scriptPath = pageAssetUrl(routePath, siteConfig.scriptPath);
 
 const alternates = [

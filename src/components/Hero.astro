@@ -1,5 +1,6 @@
 ---
 import { pageAssetUrl } from "../config/site";
+import { brandTokens } from "@site/config/brand";
 import type { LandingContent } from "@site/data/locales";
 
 interface Props {
@@ -8,7 +9,7 @@ interface Props {
 }
 
 const { content, routePath } = Astro.props;
-const heroImage = pageAssetUrl(routePath, "assets/Photo_herosection_NEW.png");
+const heroImage = pageAssetUrl(routePath, brandTokens.heroImagePath ?? "assets/Photo_herosection_NEW.png");
 ---
 
 <section class="hero" id="start">

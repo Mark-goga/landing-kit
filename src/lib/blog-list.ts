@@ -83,6 +83,20 @@ const CATEGORY_BY_PAGETYPE_LOCALIZED: Record<KitLocale, Record<string, string>> 
     video_summary: "Resumo do vídeo",
     template: "Modelo",
   },
+  sv: {
+    how_to: "Guide",
+    comparison: "Jämförelse",
+    concept: "Begrepp",
+    video_summary: "Videosammanfattning",
+    template: "Mall",
+  },
+  nb: {
+    how_to: "Guide",
+    comparison: "Sammenligning",
+    concept: "Begrep",
+    video_summary: "Videosammendrag",
+    template: "Mal",
+  },
 };
 
 const READTIME_SUFFIX: Record<KitLocale, string> = {
@@ -95,6 +109,8 @@ const READTIME_SUFFIX: Record<KitLocale, string> = {
   cs: "min čtení",
   nl: "min lezen",
   pt: "min de leitura",
+  sv: "min läsning",
+  nb: "min lesetid",
 };
 
 const DATE_LOCALE: Record<KitLocale, string> = {
@@ -107,6 +123,8 @@ const DATE_LOCALE: Record<KitLocale, string> = {
   cs: "cs-CZ",
   nl: "nl-NL",
   pt: "pt-PT",
+  sv: "sv-SE",
+  nb: "nb-NO",
 };
 
 const formatDate = (iso: string, locale: LocaleKey): string => {

@@ -8,7 +8,7 @@ import { blogLocales, siteLocales } from "@site/config/locales";
 
 // The languages the kit has its own words for (blog list, RSS, Open Graph). A landing offers any
 // subset of them; a new language is added here once, with its words in those tables.
-export type KitLocale = "en" | "uk" | "es" | "de" | "fr" | "pl" | "cs" | "nl" | "pt";
+export type KitLocale = "en" | "uk" | "es" | "de" | "fr" | "pl" | "cs" | "nl" | "pt" | "sv" | "nb";
 
 // The languages of this landing.
 export type LocaleKey = (typeof siteLocales)[number];
@@ -82,6 +82,8 @@ export type BrandTokens = {
   faviconPath: string;
   faviconDarkPath: string;
   ogImagePath: string;
+  /** The picture of the home page hero, also preloaded; defaults to "assets/Photo_herosection_NEW.png". */
+  heroImagePath?: string;
   googleFontsUrl: string;
   logoPath: string;
   /** Footer logo; defaults to "assets/LOGOFLUXOBlack.png". */

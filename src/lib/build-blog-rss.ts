@@ -53,6 +53,8 @@ const localeLangMap: Record<KitLocale, string> = {
   cs: "cs-CZ",
   nl: "nl-NL",
   pt: "pt-PT",
+  sv: "sv-SE",
+  nb: "nb-NO",
 };
 
 export function buildBlogRss(args: BuildBlogRssArgs): Response {
