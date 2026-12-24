@@ -68,6 +68,12 @@ const resolveFooterHref = (href: string) => (href.startsWith("#") && href.length
                   <path d="M8.25 7.5L12.5 10L8.25 12.5V7.5Z" fill="white" />
                 </svg>
               )}
+              {social.label === "Facebook" && (
+                <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <rect x="2.5" y="2.5" width="15" height="15" rx="4" stroke="white" stroke-width="1.4" />
+                  <path d="M10.6 17.2V9.2C10.6 7.9 11.3 7.2 12.6 7.2H13.6M8.4 11H13.2" stroke="white" stroke-width="1.4" stroke-linecap="round" />
+                </svg>
+              )}
             </a>
           ))
         }
