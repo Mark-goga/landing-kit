@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { absoluteUrl, blogLocales, siteConfig, supportedLocales, xDefaultPath, type LocaleKey } from "../config/site";
+import { ogImage } from "../lib/og-image";
 import { SUPPORT_PATH } from "../lib/support";
 
 const localePath = (l: LocaleKey, slug: string): string =>
@@ -46,11 +47,7 @@ const imageBlock = (
   return lines.join("\n");
 };
 
-const landingHeroImageBlock = imageBlock(
-  absoluteUrl(`/${siteConfig.heroImagePath.replace(/^\/+/, "")}`),
-  siteConfig.name,
-  null,
-);
+const landingImageBlock = (lang: string) => imageBlock(absoluteUrl(ogImage(lang).path), siteConfig.name, null);
 
 const localeUrls = supportedLocales
   .map(
@@ -59,7 +56,7 @@ const localeUrls = supportedLocales
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
 ${alternateLinks((alternate) => absoluteUrl(alternate.path), absoluteUrl(xDefaultPath))}
-${landingHeroImageBlock}
+${landingImageBlock(locale.key)}
   </url>`,
   )
   .join("\n");

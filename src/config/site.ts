@@ -81,7 +81,8 @@ export type BrandTokens = {
   trackingGlobal: string;
   faviconPath: string;
   faviconDarkPath: string;
-  ogImagePath: string;
+  /** The 1200x630 picture of a shared link, in the page's language ("assets/og/en.jpg"). */
+  ogImagePath: (lang: LocaleKey) => string;
   /** The picture of the home page hero, also preloaded; defaults to "assets/Photo_herosection_NEW.png". */
   heroImagePath?: string;
   googleFontsUrl: string;

@@ -6,6 +6,7 @@ import SeoHead from "../components/SeoHead.astro";
 import ThemeInit from "../components/ThemeInit.astro";
 import TrackingScripts from "../components/TrackingScripts.astro";
 import TurnstileScript from "../components/TurnstileScript.astro";
+import { ogImage } from "../lib/og-image";
 import "@site/styles/styles.css";
 
 interface Props {
@@ -16,7 +17,8 @@ interface Props {
 
 const { content, canonicalPath, routePath } = Astro.props;
 const canonicalUrl = absoluteUrl(canonicalPath);
-const heroImageUrl = absoluteUrl(siteConfig.heroImagePath);
+const shared = ogImage(content.lang);
+const sharedUrl = absoluteUrl(shared.path);
 const heroImagePath = pageAssetUrl(routePath, brandTokens.heroImagePath ?? siteConfig.heroImagePath);
 const scriptPath = pageAssetUrl(routePath, siteConfig.scriptPath);
 
@@ -141,16 +143,16 @@ const faqJson = content.faq?.items?.length
       openGraphType="website"
       openGraphTitle={content.meta.ogTitle}
       openGraphDescription={content.meta.ogDescription}
-      openGraphImage={heroImageUrl}
+      openGraphImage={sharedUrl}
       openGraphImageAlt={content.hero.imageAlt}
-      openGraphImageWidth={1200}
-      openGraphImageHeight={630}
-      openGraphImageType="image/png"
+      openGraphImageWidth={shared.width}
+      openGraphImageHeight={shared.height}
+      openGraphImageType={shared.type}
       openGraphLocale={content.ogLocale}
       openGraphLocaleAlternates={content.ogLocaleAlternate ? [content.ogLocaleAlternate] : []}
       twitterTitle={content.meta.twitterTitle}
       twitterDescription={content.meta.twitterDescription}
-      twitterImage={heroImageUrl}
+      twitterImage={sharedUrl}
       rssHref={rssHref}
       preloads={[{ href: heroImagePath, as: "image" }]}
     />
