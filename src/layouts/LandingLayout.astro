@@ -1,6 +1,6 @@
 ---
 import { brandTokens } from "@site/config/brand";
-import { absoluteUrl, pageAssetUrl, siteConfig, supportedLocales, xDefaultPath } from "../config/site";
+import { absoluteUrl, blogLocales, pageAssetUrl, siteConfig, supportedLocales, xDefaultPath } from "../config/site";
 import type { LandingContent } from "@site/data/locales";
 import SeoHead from "../components/SeoHead.astro";
 import ThemeInit from "../components/ThemeInit.astro";
@@ -28,10 +28,8 @@ const alternates = [
   { hreflang: "x-default", href: absoluteUrl(xDefaultPath) },
 ];
 
-const rssHref =
-  content.lang === "en"
-    ? absoluteUrl("/blog/rss.xml")
-    : absoluteUrl(`/${content.lang}/blog/rss.xml`);
+const rssPath = content.lang === "en" ? "/blog/rss.xml" : `/${content.lang}/blog/rss.xml`;
+const rssHref = (blogLocales as readonly string[]).includes(content.lang) ? absoluteUrl(rssPath) : undefined;
 
 const structured = content.structuredData;
 const searchAction = structured.searchUrlTemplate
